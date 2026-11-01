@@ -107,6 +107,13 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
         Take a photo
       </button>
 
+      {/* Phones only: "or" divider between taking a photo and tapping the zone to add one. */}
+      <div aria-hidden="true" className="mt-3 flex items-center gap-3 font-heading text-lg leading-none max-[359px]:mt-2 sm:hidden">
+        <span className="h-[3px] flex-1 bg-ink" />
+        or
+        <span className="h-[3px] flex-1 bg-ink" />
+      </div>
+
       {/*
         Stage: on sm+ a 3-column grid (stickers | drop zone | stickers). The centre
         column is clamped to 320-480px and the side columns share the rest, so each
@@ -115,7 +122,7 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
       */}
       <div
         id="examples"
-        className="mx-auto mt-4 max-[359px]:mt-3 grid w-full max-w-[1040px] scroll-mt-4 sm:mt-0 sm:px-6 lg:px-0 [--d:clamp(120px,20vw,160px)] sm:grid-cols-[1fr_clamp(320px,calc(100%_-_340px),480px)_1fr] sm:items-center"
+        className="mx-auto mt-3 max-[359px]:mt-2 grid w-full max-w-[1040px] scroll-mt-4 sm:mt-0 sm:px-6 lg:px-0 [--d:clamp(120px,20vw,160px)] sm:grid-cols-[1fr_clamp(320px,calc(100%_-_340px),480px)_1fr] sm:items-center"
       >
         {left}
         <label
