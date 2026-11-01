@@ -11,9 +11,8 @@ const TITLES: Record<ExpressionLabel, string> = {
   judging: "The Professional Overthinker",
   cringe: FALLBACK,
   tired: FALLBACK,
+  angry: FALLBACK,
 };
-
-export const LABELS = Object.keys(TITLES) as ExpressionLabel[];
 
 export function titleFor(label: ExpressionLabel | string): string {
   return TITLES[label as ExpressionLabel] ?? FALLBACK;

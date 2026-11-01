@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 
 /** 14-point jagged starburst polygon in a 100x100 box. */
-function starburstPoints(): string {
+export function starburstPoints(): string {
   const spikes = 14;
   const pts: string[] = [];
   for (let i = 0; i < spikes * 2; i++) {

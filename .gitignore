@@ -42,3 +42,15 @@ next-env.d.ts
 
 # sticker pipeline cache
 /scripts/.cache
+
+# e2e: generated files, and the photos of real people used as fixtures (see tests/fixtures/README.md)
+/tests/.tmp
+/test-results
+/playwright-report
+/tests/fixtures/smiling.jpg
+/tests/fixtures/shocked.jpg
+/tests/fixtures/neutral.jpg
+# extra diagnostic faces: real-person photos stay local; public-domain art (art-*) and PD (pd-*) are committed
+/tests/fixtures/faces/*
+!/tests/fixtures/faces/art-*.jpg
+!/tests/fixtures/faces/pd-*.jpg

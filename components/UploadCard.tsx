@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, ReactNode } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { usePhoto } from "@/components/ResultProvider";
+import CameraCapture from "@/components/CameraCapture";
+import { useFlow } from "@/components/ResultProvider";
+import { preloadFaceLandmarker } from "@/lib/expression";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -37,19 +39,12 @@ interface UploadCardProps {
 
 export default function UploadCard({ left, right, row }: UploadCardProps) {
   const router = useRouter();
-  const { setPhotoUrl } = usePhoto();
+  const { photoUrl, setPhoto } = useFlow();
   const pickerRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-
-  // Revoke the object URL whenever it is replaced, cleared, or the card unmounts.
-  useEffect(() => {
-    if (!previewUrl) return;
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [previewUrl]);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   // One handler for file picker, drag and drop, and camera capture.
   function handleFile(candidate: File | undefined) {
@@ -60,8 +55,9 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
       return;
     }
     setError(null);
-    setFile(candidate);
-    setPreviewUrl(URL.createObjectURL(candidate));
+    // The provider owns the object URL (memory only) and revokes it when it is replaced or cleared.
+    setPhoto(URL.createObjectURL(candidate));
+    preloadFaceLandmarker(); // start loading the face scanner while the user decides
   }
 
   function onInputChange(e: ChangeEvent<HTMLInputElement>) {
@@ -75,16 +71,25 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
     handleFile(e.dataTransfer.files[0]);
   }
 
+  // Live camera when the browser allows it; otherwise the phone's own camera via <input capture>.
+  function openCamera() {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      cameraRef.current?.click();
+      return;
+    }
+    setCameraOpen(true);
+  }
+
   function findMyMemeTwin() {
     // No photo yet: the button opens the file picker instead.
-    if (!file) {
+    if (!photoUrl) {
       pickerRef.current?.click();
       return;
     }
-    // This card revokes its own preview URL when it unmounts, so hand /result a
-    // fresh one (the provider owns and revokes it). The photo stays in memory only.
-    setPhotoUrl(URL.createObjectURL(file));
-    router.push("/result");
+    setPhoto(photoUrl); // re-arms the flow if the user comes back to the same photo
+    // Forward ?debug=1 so /?debug=1 leads to the analysis debug box on /result.
+    const debug = new URLSearchParams(window.location.search).get("debug") === "1";
+    router.push(debug ? "/result?debug=1" : "/result");
   }
 
   return (
@@ -117,10 +122,10 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
             onChange={onInputChange}
             className="sr-only"
           />
-          {previewUrl ? (
+          {photoUrl ? (
             <div className="relative h-[170px] w-full sm:h-[230px]">
               <Image
-                src={previewUrl}
+                src={photoUrl}
                 alt="Your chosen photo preview"
                 fill
                 unoptimized
@@ -154,7 +159,7 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
       )}
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-        {file && (
+        {photoUrl && (
           <button
             type="button"
             onClick={() => pickerRef.current?.click()}
@@ -165,7 +170,7 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
         )}
         <button
           type="button"
-          onClick={() => cameraRef.current?.click()}
+          onClick={openCamera}
           className="btn-brutal btn-secondary bg-white px-5"
         >
           <svg {...iconProps} width={22} height={22}>
@@ -185,6 +190,14 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
           aria-label="Take a photo with your camera"
         />
       </div>
+
+      {cameraOpen && (
+        <CameraCapture
+          onUse={handleFile}
+          onClose={() => setCameraOpen(false)}
+          onUpload={() => pickerRef.current?.click()}
+        />
+      )}
 
       <button
         type="button"

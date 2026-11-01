@@ -157,19 +157,6 @@ body {
     border-right: 3px solid #111111;
   }
 
-  /* Top 3 cards: --r is the resting tilt; hover lifts the card. */
-  .lift-card {
-    transform: rotate(var(--r, 0deg));
-    box-shadow: 6px 6px 0 #111111;
-    transition:
-      transform 150ms ease-out,
-      box-shadow 150ms ease-out;
-  }
-  .lift-card:hover {
-    transform: translate(-3px, -3px) rotate(var(--r, 0deg));
-    box-shadow: 10px 10px 0 #111111;
-  }
-
   /* Skeleton: cream striped tile that gently pulses. */
   .skeleton {
     background-image: repeating-linear-gradient(135deg, #fff8ed 0 14px, #ffefc7 14px 28px);
@@ -198,7 +185,7 @@ body {
   }
   .load-fill {
     width: 0;
-    animation: load-fill linear forwards;
+    animation: load-fill ease-out forwards;
   }
   @keyframes load-fill {
     to {
@@ -214,6 +201,16 @@ body {
     from {
       opacity: 0;
       transform: translateY(16px);
+    }
+  }
+
+  /* Hero meme swap: new meme fades in over 200ms. */
+  .fade-in {
+    animation: fade-in 200ms ease-out both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
     }
   }
 
@@ -265,21 +262,17 @@ body {
   .nav-link,
   .dropzone,
   .sticker-tilt,
-  .badge-tilt,
-  .lift-card {
+  .badge-tilt {
     transition: none;
   }
   .skeleton,
-  .reveal {
+  .reveal,
+  .fade-in {
     animation: none;
   }
   /* No sweeping line; the progress bar still fills. */
   .scan-line {
     display: none;
-  }
-  .lift-card:hover {
-    transform: rotate(var(--r, 0deg));
-    box-shadow: 6px 6px 0 #111111;
   }
   .btn-brutal:hover,
   .btn-brutal:focus-visible,
