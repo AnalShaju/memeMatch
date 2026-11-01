@@ -3,6 +3,9 @@
  * Run: npm run labels            (writes the snapshot, prints counts per label)
  *      npm run labels -- --list  (also lists unlabeled candidates, to help add new ones)
  *      npm run labels -- --dry   (validate and print counts without writing)
+ *      npm run labels -- --no-fingerprints   (skip the MediaPipe step, keep the fingerprints already saved)
+ *
+ * The fingerprint step needs the app running: npm run build && npx next start -p 3123
  *
  * Only metadata is fetched (Imgflip get_memes). No images are downloaded or stored.
  * Labels come from config/meme-labels.ts: one primary label (weight 1.0) and up to 2 secondary labels
@@ -12,7 +15,9 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
-import { MEME_LABELS } from "../config/meme-labels";
+import { MEME_COPY } from "../config/meme-copy";
+import { MEME_LABELS, NO_FINGERPRINT } from "../config/meme-labels";
+import { fingerprintMemes } from "./fingerprint-memes";
 import { NEIGHBORS } from "../lib/neighbors";
 import type { ExpressionLabel } from "../lib/types";
 
@@ -39,6 +44,10 @@ interface LabeledMeme {
   url: string;
   label: ExpressionLabel;
   labels: Partial<Record<ExpressionLabel, number>>;
+  /** The face's 35 expressive blendshapes, or null when the image has no single clear face. */
+  blendshapes?: number[] | null;
+  blurb?: string;
+  title?: string;
   /** Labels added only to reach MIN_PER_LABEL, from a neighbor label. */
   borrowed?: ExpressionLabel[];
 }
@@ -127,8 +136,72 @@ async function main(): Promise<void> {
   }
 
   const out = path.join(__dirname, "..", "data", "meme-labels.json");
+
+  // Witty copy (config/meme-copy.ts): blurb (8 words at most, plain text) and an optional title.
+  const copyProblems: string[] = [];
+  for (const m of labeled) {
+    const copy = MEME_COPY[m.id];
+    if (!copy) {
+      copyProblems.push(`${m.id} (${m.name}): no entry in config/meme-copy.ts`);
+      continue;
+    }
+    if (copy.blurb.trim().split(/\s+/).length > 8) copyProblems.push(`${m.id}: blurb has more than 8 words: "${copy.blurb}"`);
+    if (/[^\x20-\x7e]/.test(copy.blurb + (copy.title ?? ""))) copyProblems.push(`${m.id}: blurb/title must be plain text (no emoji or special characters)`);
+    m.blurb = copy.blurb;
+    if (copy.title) m.title = copy.title;
+  }
+  if (copyProblems.length) {
+    console.error("\nCopy problems:\n  " + copyProblems.join("\n  "));
+    process.exit(1);
+  }
+
+  // Fingerprints: MediaPipe over every meme image (needs the app running; see scripts/fingerprint-memes.ts).
+  const previous = new Map<string, LabeledMeme>();
+  try {
+    for (const m of JSON.parse(await fs.readFile(out, "utf8")) as LabeledMeme[]) previous.set(m.id, m);
+  } catch {
+    // first run: nothing to keep
+  }
+  const dropped: string[] = [];
+  if (process.argv.includes("--no-fingerprints")) {
+    for (const m of labeled) m.blendshapes = previous.get(m.id)?.blendshapes ?? null;
+    console.log("\n--no-fingerprints: kept the fingerprints already in data/meme-labels.json");
+  } else {
+    const baseUrl = process.env.BASE_URL ?? "http://localhost:3123";
+    console.log(`\nFingerprinting ${labeled.length} meme images with MediaPipe via ${baseUrl} ...`);
+    const results = await fingerprintMemes(labeled, baseUrl);
+    console.log(`${"meme".padEnd(50)} ${"faces".padStart(5)} ${"face width".padStart(10)}  result`);
+    for (const m of [...labeled]) {
+      const r = results.find((x) => x.id === m.id);
+      if (!r || !r.imageOk) {
+        dropped.push(`${m.id} ${m.name}: ${r?.note || "image did not load"}`);
+        labeled.splice(labeled.indexOf(m), 1); // never ship a meme without a working image
+        continue;
+      }
+      m.blendshapes = NO_FINGERPRINT[m.id] ? null : r.blendshapes;
+      if (r.blendshapes && NO_FINGERPRINT[m.id]) r.note = `excluded on purpose: ${NO_FINGERPRINT[m.id]}`;
+      console.log(`${m.name.slice(0, 50).padEnd(50)} ${String(r.faces).padStart(5)} ${(r.faceWidth ? Math.round(r.faceWidth * 100) + "%" : "-").padStart(10)}  ${m.blendshapes ? "FINGERPRINT" : "label only: " + (r.note || "excluded")}`);
+    }
+  }
+
+  const withFingerprint = labeled.filter((m) => m.blendshapes).length;
+  console.log(`\nfingerprints: ${withFingerprint} memes with a fingerprint, ${labeled.length - withFingerprint} label-only (of ${labeled.length})`);
+  console.log(dropped.length ? `dropped (image did not load): ${dropped.join("; ")}` : "dropped: none (every image loaded)");
+
+  // Stable field order in the JSON.
+  const entries = labeled.map((m) => ({
+    id: m.id,
+    name: m.name,
+    url: m.url,
+    label: m.label,
+    labels: m.labels,
+    blendshapes: m.blendshapes ?? null,
+    blurb: m.blurb,
+    ...(m.title ? { title: m.title } : {}),
+    ...(m.borrowed ? { borrowed: m.borrowed } : {}),
+  }));
   await fs.mkdir(path.dirname(out), { recursive: true });
-  await fs.writeFile(out, JSON.stringify(labeled, null, 2) + "\n");
+  await fs.writeFile(out, JSON.stringify(entries, null, 2) + "\n");
   console.log(`\nWrote ${path.relative(process.cwd(), out)}`);
 }
 

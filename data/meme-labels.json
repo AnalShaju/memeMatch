@@ -7,7 +7,10 @@
     "labels": {
       "judging": 1,
       "smug": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Nope to that. Yes to this.",
+    "title": "The Picky One"
   },
   {
     "id": "222403160",
@@ -17,7 +20,46 @@
     "labels": {
       "neutral": 1,
       "tired": 0.3
-    }
+    },
+    "blendshapes": [
+      0.4,
+      0.3,
+      0,
+      0,
+      0,
+      0.24,
+      0.2,
+      0.75,
+      0.78,
+      0,
+      0,
+      0.26,
+      0.05,
+      0.05,
+      0,
+      0,
+      0,
+      0.08,
+      0.04,
+      0,
+      0.01,
+      0,
+      0,
+      0.08,
+      0.04,
+      0.01,
+      0,
+      0,
+      0.01,
+      0.02,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Politely asking, once again, for support.",
+    "title": "The Polite Asker"
   },
   {
     "id": "97984",
@@ -27,7 +69,46 @@
     "labels": {
       "smug": 1,
       "happy": 0.3
-    }
+    },
+    "blendshapes": [
+      0.05,
+      0.1,
+      0.05,
+      0.05,
+      0.04,
+      0.06,
+      0.01,
+      0.08,
+      0.22,
+      0.01,
+      0.07,
+      0,
+      0.56,
+      0.42,
+      0,
+      0,
+      0.03,
+      0.06,
+      0.01,
+      0.02,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.02,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "I did that, and I'd do it again.",
+    "title": "The Quiet Arsonist"
   },
   {
     "id": "91538330",
@@ -37,7 +118,10 @@
     "labels": {
       "happy": 1,
       "shocked": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "You found it. Now it's everywhere.",
+    "title": "The Enthusiast"
   },
   {
     "id": "129242436",
@@ -46,8 +130,12 @@
     "label": "smug",
     "labels": {
       "smug": 1,
-      "judging": 0.4
-    }
+      "judging": 0.4,
+      "neutral": 0.3
+    },
+    "blendshapes": null,
+    "blurb": "Bold opinion. Folding table. Come at me.",
+    "title": "The Debate Magnet"
   },
   {
     "id": "188390779",
@@ -57,7 +145,10 @@
     "labels": {
       "angry": 1,
       "confused": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Shouting at a cat who couldn't care.",
+    "title": "The Table Shouter"
   },
   {
     "id": "224015000",
@@ -67,7 +158,46 @@
     "labels": {
       "neutral": 1,
       "tired": 0.3
-    }
+    },
+    "blendshapes": [
+      0.49,
+      0.39,
+      0,
+      0,
+      0,
+      0.25,
+      0.16,
+      0.76,
+      0.77,
+      0,
+      0,
+      0.28,
+      0.04,
+      0.04,
+      0,
+      0,
+      0,
+      0.1,
+      0.04,
+      0,
+      0.01,
+      0,
+      0,
+      0.1,
+      0.04,
+      0.01,
+      0,
+      0,
+      0.01,
+      0.03,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Cold day. Warm request. Same ask.",
+    "title": "The Mittens"
   },
   {
     "id": "124055727",
@@ -78,7 +208,46 @@
       "shocked": 1,
       "confused": 0.4,
       "cringe": 0.3
-    }
+    },
+    "blendshapes": [
+      0,
+      0,
+      0.6,
+      0.18,
+      0.28,
+      0.04,
+      0.01,
+      0.19,
+      0.05,
+      0.03,
+      0.07,
+      0.03,
+      0,
+      0,
+      0,
+      0,
+      0.02,
+      0.03,
+      0,
+      0,
+      0.01,
+      0.01,
+      0,
+      0.01,
+      0.01,
+      0,
+      0.02,
+      0.01,
+      0.69,
+      0.78,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Asking for more, politely and desperately.",
+    "title": "The Hopeful"
   },
   {
     "id": "438680",
@@ -88,7 +257,10 @@
     "labels": {
       "angry": 1,
       "judging": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Enough with that nonsense, kid.",
+    "title": "The Interrupter"
   },
   {
     "id": "101470",
@@ -97,8 +269,48 @@
     "label": "confused",
     "labels": {
       "confused": 1,
-      "smug": 0.4
-    }
+      "smug": 0.4,
+      "neutral": 0.3
+    },
+    "blendshapes": [
+      0.65,
+      0.67,
+      0,
+      0,
+      0,
+      0.52,
+      0.57,
+      0.64,
+      0.58,
+      0,
+      0,
+      0.02,
+      0.24,
+      0.33,
+      0,
+      0,
+      0.01,
+      0.04,
+      0.06,
+      0,
+      0,
+      0.01,
+      0,
+      0.03,
+      0.03,
+      0.31,
+      0.13,
+      0.33,
+      0.06,
+      0.06,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "I'm not saying it's aliens, but.",
+    "title": "The Conspiracy Host"
   },
   {
     "id": "102156234",
@@ -108,7 +320,10 @@
     "labels": {
       "smug": 1,
       "judging": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Repeating you in a silly voice.",
+    "title": "The Mimic"
   },
   {
     "id": "61579",
@@ -117,8 +332,48 @@
     "label": "judging",
     "labels": {
       "judging": 1,
-      "smug": 0.5
-    }
+      "smug": 0.5,
+      "neutral": 0.3
+    },
+    "blendshapes": [
+      0.32,
+      0.31,
+      0,
+      0,
+      0.01,
+      0.2,
+      0.06,
+      0.56,
+      0.62,
+      0,
+      0.01,
+      0.03,
+      0.72,
+      0.66,
+      0,
+      0,
+      0,
+      0.08,
+      0.11,
+      0.02,
+      0.01,
+      0,
+      0.07,
+      0.07,
+      0.01,
+      0.02,
+      0.03,
+      0.05,
+      0.04,
+      0.04,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Warning you about the impossible.",
+    "title": "The Voice of Doom"
   },
   {
     "id": "427308417",
@@ -128,17 +383,10 @@
     "labels": {
       "cringe": 1,
       "shocked": 0.5
-    }
-  },
-  {
-    "id": "177682295",
-    "name": "You Guys are Getting Paid",
-    "url": "https://i.imgflip.com/2xscjb.png",
-    "label": "confused",
-    "labels": {
-      "confused": 1,
-      "shocked": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Zero days since the last disaster.",
+    "title": "The Disaster Counter"
   },
   {
     "id": "505705955",
@@ -148,7 +396,95 @@
     "labels": {
       "shocked": 1,
       "happy": 0.3
-    }
+    },
+    "blendshapes": [
+      0.24,
+      0.17,
+      0.01,
+      0.01,
+      0.01,
+      0.25,
+      0.19,
+      0.29,
+      0.4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.31,
+      0.36,
+      0,
+      0.09,
+      0.22,
+      0.02,
+      0.04,
+      0,
+      0.09,
+      0.03,
+      0,
+      0.01,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Moved beyond words. Hands up anyway.",
+    "title": "The Film Buff"
+  },
+  {
+    "id": "177682295",
+    "name": "You Guys are Getting Paid",
+    "url": "https://i.imgflip.com/2xscjb.png",
+    "label": "confused",
+    "labels": {
+      "confused": 1,
+      "shocked": 0.4
+    },
+    "blendshapes": [
+      0.55,
+      0.49,
+      0,
+      0,
+      0,
+      0.17,
+      0.11,
+      0.51,
+      0.62,
+      0,
+      0,
+      0.08,
+      0.29,
+      0.19,
+      0,
+      0,
+      0.01,
+      0.02,
+      0.02,
+      0.03,
+      0.04,
+      0.05,
+      0,
+      0,
+      0.01,
+      0.01,
+      0.06,
+      0.08,
+      0.17,
+      0.3,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Wait, you guys are getting paid?",
+    "title": "The Late Realizer"
   },
   {
     "id": "3218037",
@@ -158,7 +494,10 @@
     "labels": {
       "angry": 1,
       "tired": 0.5
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Calm speech, then an absolute meltdown.",
+    "title": "The Slow Burn"
   },
   {
     "id": "67452763",
@@ -168,7 +507,10 @@
     "labels": {
       "tired": 1,
       "neutral": 0.5
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Watching the fun from the outside.",
+    "title": "The Outsider"
   },
   {
     "id": "28251713",
@@ -178,7 +520,10 @@
     "labels": {
       "happy": 1,
       "shocked": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Everybody gets joy. Absolutely everybody.",
+    "title": "The Generous One"
   },
   {
     "id": "178591752",
@@ -187,8 +532,12 @@
     "label": "smug",
     "labels": {
       "smug": 1,
-      "happy": 0.3
-    }
+      "happy": 0.3,
+      "neutral": 0.3
+    },
+    "blendshapes": null,
+    "blurb": "Same thing, but fancier.",
+    "title": "The Sophisticate"
   },
   {
     "id": "370867422",
@@ -198,7 +547,10 @@
     "labels": {
       "smug": 1,
       "cringe": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Lurking with a plan.",
+    "title": "The Schemer"
   },
   {
     "id": "77045868",
@@ -208,7 +560,10 @@
     "labels": {
       "judging": 1,
       "neutral": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Best I can do. Take it or leave.",
+    "title": "The Haggler"
   },
   {
     "id": "284929871",
@@ -218,7 +573,10 @@
     "labels": {
       "smug": 1,
       "tired": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Secretly knowing what nobody else knows.",
+    "title": "The Secret Keeper"
   },
   {
     "id": "110163934",
@@ -228,7 +586,10 @@
     "labels": {
       "judging": 1,
       "tired": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Awake, annoyed, and imagining things.",
+    "title": "The Midnight Overthinker"
   },
   {
     "id": "89370399",
@@ -237,8 +598,48 @@
     "label": "smug",
     "labels": {
       "smug": 1,
-      "judging": 0.3
-    }
+      "judging": 0.3,
+      "neutral": 0.3
+    },
+    "blendshapes": [
+      0,
+      0.01,
+      0.06,
+      0.42,
+      0.06,
+      0.07,
+      0.15,
+      0.44,
+      0.24,
+      0.02,
+      0,
+      0,
+      0.33,
+      0.58,
+      0,
+      0,
+      0.02,
+      0,
+      0.03,
+      0.03,
+      0.1,
+      0.01,
+      0,
+      0,
+      0,
+      0.01,
+      0,
+      0.01,
+      0.01,
+      0.01,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Can't lose if you plan ahead.",
+    "title": "The Big Brain"
   },
   {
     "id": "27813981",
@@ -249,7 +650,10 @@
       "cringe": 1,
       "happy": 0.4,
       "tired": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Smiling through the pain. Professionally.",
+    "title": "The Pain Hider"
   },
   {
     "id": "148909805",
@@ -258,8 +662,12 @@
     "label": "cringe",
     "labels": {
       "cringe": 1,
-      "confused": 0.4
-    }
+      "confused": 0.4,
+      "neutral": 0.3
+    },
+    "blendshapes": null,
+    "blurb": "Awkward side-eye. Pretending nothing happened.",
+    "title": "The Side-Eye Specialist"
   },
   {
     "id": "354700819",
@@ -269,7 +677,10 @@
     "labels": {
       "neutral": 1,
       "tired": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Two sides, one very quiet bus ride.",
+    "title": "The Bus Dilemma"
   },
   {
     "id": "163573",
@@ -280,7 +691,10 @@
       "smug": 1,
       "happy": 0.5,
       "shocked": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Magic is real when you believe.",
+    "title": "The Dreamer"
   },
   {
     "id": "316466202",
@@ -290,7 +704,10 @@
     "labels": {
       "confused": 1,
       "neutral": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Looking for answers. Finding monkeys.",
+    "title": "The Searcher"
   },
   {
     "id": "137501417",
@@ -301,7 +718,10 @@
       "smug": 1,
       "happy": 0.3,
       "judging": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Friendship ended. New best friend acquired.",
+    "title": "The Betrayer"
   },
   {
     "id": "84341851",
@@ -311,7 +731,10 @@
     "labels": {
       "smug": 1,
       "angry": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Listening to the voice you shouldn't.",
+    "title": "The Bad Idea Fan"
   },
   {
     "id": "61585",
@@ -321,7 +744,46 @@
     "labels": {
       "cringe": 1,
       "happy": 0.4
-    }
+    },
+    "blendshapes": [
+      0.43,
+      0.46,
+      0,
+      0,
+      0,
+      0.17,
+      0.19,
+      0.63,
+      0.47,
+      0.01,
+      0.01,
+      0.2,
+      0.94,
+      0.96,
+      0,
+      0,
+      0,
+      0.04,
+      0.15,
+      0.06,
+      0.15,
+      0.05,
+      0,
+      0.02,
+      0.01,
+      0.04,
+      0.52,
+      0.6,
+      0.51,
+      0.61,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Smiling at the disaster ahead.",
+    "title": "The Unlucky Optimist"
   },
   {
     "id": "216523697",
@@ -331,7 +793,10 @@
     "labels": {
       "angry": 1,
       "judging": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "My whole crew hates it. Unanimous.",
+    "title": "The Group Chat"
   },
   {
     "id": "129315248",
@@ -341,7 +806,10 @@
     "labels": {
       "judging": 1,
       "smug": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Rejects the old, embraces the new.",
+    "title": "The Decider"
   },
   {
     "id": "224514655",
@@ -351,7 +819,10 @@
     "labels": {
       "shocked": 1,
       "cringe": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Pretending you're not here. Hoping.",
+    "title": "The Hider"
   },
   {
     "id": "110133729",
@@ -361,7 +832,10 @@
     "labels": {
       "confused": 1,
       "judging": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Pointing at someone who looks like me.",
+    "title": "The Mirror"
   },
   {
     "id": "221578498",
@@ -371,7 +845,10 @@
     "labels": {
       "smug": 1,
       "happy": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Peace sign at the worst possible moment.",
+    "title": "The Graveside Poser"
   },
   {
     "id": "99683372",
@@ -381,17 +858,10 @@
     "labels": {
       "tired": 1,
       "neutral": 0.3
-    }
-  },
-  {
-    "id": "234202281",
-    "name": "AJ Styles & Undertaker",
-    "url": "https://i.imgflip.com/3vfrmx.jpg",
-    "label": "angry",
-    "labels": {
-      "angry": 1,
-      "judging": 0.5
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Sleeps until something real shows up.",
+    "title": "The Light Sleeper"
   },
   {
     "id": "101956210",
@@ -401,7 +871,23 @@
     "labels": {
       "cringe": 1,
       "shocked": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Goosebumps from a very sweet whisper.",
+    "title": "The Shiver"
+  },
+  {
+    "id": "234202281",
+    "name": "AJ Styles & Undertaker",
+    "url": "https://i.imgflip.com/3vfrmx.jpg",
+    "label": "angry",
+    "labels": {
+      "angry": 1,
+      "judging": 0.5
+    },
+    "blendshapes": null,
+    "blurb": "The stare-down before the dramatic entrance.",
+    "title": "The Intense Stare"
   },
   {
     "id": "371619279",
@@ -411,7 +897,10 @@
     "labels": {
       "tired": 1,
       "confused": 0.5
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Disappointment, delivered with big blue eyes.",
+    "title": "The Sad Genius"
   },
   {
     "id": "133946291",
@@ -420,19 +909,48 @@
     "label": "smug",
     "labels": {
       "smug": 1,
-      "happy": 0.4
-    }
-  },
-  {
-    "id": "91998305",
-    "name": "Drake Blank",
-    "url": "https://i.imgflip.com/1iruch.jpg",
-    "label": "judging",
-    "labels": {
-      "judging": 1,
-      "smug": 0.4,
-      "happy": 0.3
-    }
+      "happy": 0.4,
+      "neutral": 0.3
+    },
+    "blendshapes": [
+      0.04,
+      0.04,
+      0.08,
+      0.06,
+      0.06,
+      0.2,
+      0.08,
+      0.44,
+      0.46,
+      0.01,
+      0.01,
+      0,
+      0.79,
+      0.73,
+      0,
+      0.01,
+      0.02,
+      0.02,
+      0.01,
+      0.02,
+      0.16,
+      0,
+      0.01,
+      0,
+      0,
+      0,
+      0.01,
+      0.01,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Allow me to explain, as a scientist.",
+    "title": "The Know-It-All"
   },
   {
     "id": "259237855",
@@ -443,7 +961,59 @@
       "happy": 1,
       "smug": 0.4,
       "cringe": 0.3
-    }
+    },
+    "blendshapes": [
+      0.5,
+      0.34,
+      0.01,
+      0,
+      0,
+      0.38,
+      0.36,
+      0.66,
+      0.41,
+      0,
+      0,
+      0.4,
+      0.01,
+      0.02,
+      0,
+      0,
+      0,
+      0.02,
+      0.05,
+      0.02,
+      0.01,
+      0,
+      0,
+      0.01,
+      0.01,
+      0.01,
+      0,
+      0.01,
+      0.17,
+      0.18,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Laughing at things you really shouldn't.",
+    "title": "The Wine-Glass Cackler"
+  },
+  {
+    "id": "91998305",
+    "name": "Drake Blank",
+    "url": "https://i.imgflip.com/1iruch.jpg",
+    "label": "judging",
+    "labels": {
+      "judging": 1,
+      "smug": 0.4,
+      "happy": 0.3
+    },
+    "blendshapes": null,
+    "blurb": "Decisions made with a casual hand wave."
   },
   {
     "id": "61520",
@@ -452,8 +1022,12 @@
     "label": "judging",
     "labels": {
       "judging": 1,
-      "confused": 0.5
-    }
+      "confused": 0.5,
+      "neutral": 0.3
+    },
+    "blendshapes": null,
+    "blurb": "Not sure if suspicious or just thinking.",
+    "title": "The Squinter"
   },
   {
     "id": "20007896",
@@ -463,7 +1037,10 @@
     "labels": {
       "tired": 1,
       "neutral": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Waiting for somebody to do something.",
+    "title": "The Waiting Room"
   },
   {
     "id": "29617627",
@@ -472,8 +1049,48 @@
     "label": "smug",
     "labels": {
       "smug": 1,
-      "judging": 0.4
-    }
+      "judging": 0.4,
+      "neutral": 0.3
+    },
+    "blendshapes": [
+      0.01,
+      0.01,
+      0.05,
+      0.49,
+      0.15,
+      0.01,
+      0.01,
+      0.05,
+      0.2,
+      0.03,
+      0.07,
+      0,
+      0,
+      0,
+      0.03,
+      0.06,
+      0.55,
+      0.02,
+      0,
+      0,
+      0.03,
+      0.01,
+      0.06,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Direct eye contact, total authority.",
+    "title": "The Boss"
   },
   {
     "id": "29562797",
@@ -482,8 +1099,48 @@
     "label": "smug",
     "labels": {
       "smug": 1,
-      "judging": 0.4
-    }
+      "judging": 0.4,
+      "neutral": 0.3
+    },
+    "blendshapes": [
+      0,
+      0,
+      0.21,
+      0.62,
+      0.31,
+      0.01,
+      0.01,
+      0.04,
+      0.15,
+      0.03,
+      0.14,
+      0.08,
+      0,
+      0,
+      0.01,
+      0.01,
+      0.7,
+      0,
+      0,
+      0,
+      0,
+      0.1,
+      0.01,
+      0.01,
+      0,
+      0,
+      0.01,
+      0.01,
+      0.08,
+      0.12,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "Calm takeover. Nobody saw it coming.",
+    "title": "The New Boss"
   },
   {
     "id": "61556",
@@ -493,7 +1150,46 @@
     "labels": {
       "confused": 1,
       "shocked": 0.4
-    }
+    },
+    "blendshapes": [
+      0,
+      0.07,
+      0.27,
+      0.48,
+      0.01,
+      0.02,
+      0.18,
+      0.34,
+      0.13,
+      0.05,
+      0,
+      0.06,
+      0.03,
+      0.06,
+      0.01,
+      0.01,
+      0,
+      0.03,
+      0.13,
+      0.03,
+      0.14,
+      0,
+      0.01,
+      0.04,
+      0,
+      0.02,
+      0.03,
+      0.09,
+      0.1,
+      0.06,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "What is this internet thing, exactly?",
+    "title": "The Curious Grandma"
   },
   {
     "id": "14371066",
@@ -503,7 +1199,10 @@
     "labels": {
       "neutral": 1,
       "judging": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Patience you must have, young one.",
+    "title": "The Wise Green One"
   },
   {
     "id": "92084495",
@@ -513,7 +1212,10 @@
     "labels": {
       "confused": 1,
       "angry": 0.3
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Connecting everything with red string. Everything.",
+    "title": "The Conspiracy Board"
   },
   {
     "id": "360597639",
@@ -523,7 +1225,10 @@
     "labels": {
       "shocked": 1,
       "confused": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Sudden respect for the competition.",
+    "title": "The Intimidated"
   },
   {
     "id": "101716",
@@ -533,7 +1238,46 @@
     "labels": {
       "smug": 1,
       "happy": 0.5
-    }
+    },
+    "blendshapes": [
+      0.59,
+      0.07,
+      0.04,
+      0,
+      0.02,
+      0.71,
+      0.43,
+      0.79,
+      0.68,
+      0,
+      0,
+      0.07,
+      0.95,
+      0.93,
+      0,
+      0,
+      0.01,
+      0.04,
+      0.04,
+      0.05,
+      0.05,
+      0.04,
+      0,
+      0.01,
+      0.03,
+      0.01,
+      0.85,
+      0.74,
+      0.38,
+      0.69,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blurb": "A meme inside a meme, obviously.",
+    "title": "The Remixer"
   },
   {
     "id": "16464531",
@@ -543,7 +1287,10 @@
     "labels": {
       "smug": 1,
       "judging": 0.5
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Sips tea. Says nothing. Knows everything.",
+    "title": "The Tea Sipper"
   },
   {
     "id": "21735",
@@ -553,6 +1300,9 @@
     "labels": {
       "judging": 1,
       "neutral": 0.4
-    }
+    },
+    "blendshapes": null,
+    "blurb": "Driving along, silently judging everything.",
+    "title": "The Silent Driver"
   }
 ]

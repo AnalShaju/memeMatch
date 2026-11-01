@@ -105,11 +105,7 @@ export function ResultProvider({ children }: { children: ReactNode }) {
       .then(
         (result) => {
           if (!live()) return;
-          commit(
-            result.matches.length > 0
-              ? { status: "done", photoUrl, result, error: null, errorStage: null }
-              : { status: "error", photoUrl, result: null, error: "other", errorStage: "picking" },
-          );
+          commit({ status: "done", photoUrl, result, error: null, errorStage: null });
         },
         (err) => {
           console.error("[MemeMatch] match failed", err);

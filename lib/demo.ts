@@ -1,5 +1,5 @@
 import type { MatchResult } from "@/lib/types";
-import { PLACEHOLDER_MEMES } from "@/lib/placeholderMemes";
+import { PLACEHOLDER_MEME } from "@/lib/placeholderMemes";
 
 /** Flat lavender tile with a simple silhouette, used as the photo in /result?demo=1. */
 const PHOTO_TILE = `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -10,5 +10,6 @@ const PHOTO_TILE = `data:image/svg+xml;utf8,${encodeURIComponent(
 export const DEMO_RESULT: MatchResult = {
   photoUrl: PHOTO_TILE,
   label: "smug",
-  matches: PLACEHOLDER_MEMES.slice(0, 3).map((m, i) => ({ ...m, score: [0.87, 0.72, 0.64][i] })),
+  match: { ...PLACEHOLDER_MEME, score: 0.87 },
+  source: { face: "fallback", memes: "placeholder", reason: "/result?demo=1 shows fixed demo data" },
 };

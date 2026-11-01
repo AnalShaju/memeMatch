@@ -1,4 +1,6 @@
 import type { FaceLandmarker } from "@mediapipe/tasks-vision";
+import { toVector } from "@/lib/blendshapes";
+import type { BlendshapeVector } from "@/lib/blendshapes";
 import { withStage } from "@/lib/stages";
 import type { ExpressionLabel } from "@/lib/types";
 
@@ -32,6 +34,8 @@ export interface ExpressionResult {
   scores: Record<ExpressionLabel, number>;
   /** The blendshapes the rules read (left/right averaged), for debugging and tuning. */
   inputs: Record<string, number>;
+  /** The face as the 35 expressive blendshapes (see lib/blendshapes.ts). Stays in memory; compared with each meme's fingerprint. */
+  blendshapes: BlendshapeVector;
 }
 
 /** Blendshapes the rules look at, shown by /result?debug=1. */
@@ -265,6 +269,6 @@ export async function analyzeExpression(photoUrl: string): Promise<ExpressionRes
       .slice(0, 5)
       .map((c) => ({ name: c.categoryName, score: c.score }));
 
-    return { ...classify(shapes), top5, inputs: ruleInputs(shapes) };
+    return { ...classify(shapes), top5, inputs: ruleInputs(shapes), blendshapes: toVector(shapes) };
   });
 }

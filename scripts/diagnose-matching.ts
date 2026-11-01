@@ -1,38 +1,45 @@
 /**
- * Dev script: does matching spread across memes, and do different faces get different memes?
+ * Dev script: is the single best match accurate, stable for one photo, and different for different faces?
  * Run: npm run diagnose      (needs the app running: `npm run build && npx next start -p 3123`)
- * Env: BASE_URL (default http://localhost:3123), PARTS=a,b (default a,b), PHOTOS=substring to run fewer photos
+ * Env: BASE_URL (default http://localhost:3123), PHOTOS=substring to run fewer photos
  *
- *  a. memes per label (primary, with secondaries) as served by /api/memes
- *  b. for every photo in tests/fixtures (and tests/fixtures/faces): the face scores for all labels
- *     (read from the real app in Chrome, since MediaPipe only runs in a browser), the top 12 memes
- *     with their fit, then 50 picks and how many different memes they returned.
- *     Ends with a summary: do different photos get different top-12 lists?
+ *  A. the meme data: memes per label, how many have a face fingerprint, a blurb, a title
+ *  B. for every photo in tests/fixtures (and tests/fixtures/faces): the real app is driven in Chrome
+ *     (MediaPipe only runs in a browser) and its /result?debug=1 box is read. The matching is then run
+ *     again here in Node on the same inputs, which shows, for each photo:
+ *       the winner and the runner-ups with their fit (and its two parts), whether each used a fingerprint,
+ *       whether a near-tie had to be broken, the "why" line, whether this script and the app agree, and
+ *       whether running it twice gives the identical winner.
+ *     Ends with a summary: how many different winners the photos produce.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
-import { pickMemes, rankMemes, resetPickHistory, TOP_N } from "../lib/pick";
+import { bestMatch } from "../lib/pick";
 import type { FaceScores } from "../lib/pick";
+import { traitsFor, whyLine } from "../lib/traits";
 import type { Meme } from "../lib/memes";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3123";
 const ROOT = path.join(__dirname, "..");
 const LABELS = ["shocked", "smug", "happy", "judging", "confused", "tired", "angry", "cringe", "neutral"] as const;
-const PICKS = 50;
 
 const pad = (v: string | number, n: number) => String(v).padEnd(n);
 const rpad = (v: string | number, n: number) => String(v).padStart(n);
 
 async function partA(): Promise<Meme[]> {
   const memes = (await (await fetch(`${BASE}/api/memes`)).json()) as Meme[];
-  console.log(`\n=== A. memes per label (from ${BASE}/api/memes, ${memes.length} memes) ===`);
-  console.log(`${pad("label", 10)} ${rpad("primary", 7)} ${rpad("+secondary", 11)} ${rpad("total", 6)}`);
+  const fingerprinted = memes.filter((m) => m.blendshapes);
+  console.log(`\n=== A. ${memes.length} memes from ${BASE}/api/memes ===`);
+  console.log(`face fingerprint: ${fingerprinted.length}   label only: ${memes.length - fingerprinted.length}   blurb: ${memes.filter((m) => m.blurb).length}   own title: ${memes.filter((m) => m.title).length}`);
+  console.log(`${pad("label", 10)} ${rpad("primary", 7)} ${rpad("+secondary", 11)} ${rpad("total", 6)} ${rpad("fingerprinted", 14)}`);
   for (const label of LABELS) {
     const primary = memes.filter((m) => m.label === label).length;
     const total = memes.filter((m) => (m.labels[label] ?? 0) > 0).length;
-    console.log(`${pad(label, 10)} ${rpad(primary, 7)} ${rpad(total - primary, 11)} ${rpad(total, 6)}`);
+    const fp = memes.filter((m) => m.label === label && m.blendshapes).length;
+    console.log(`${pad(label, 10)} ${rpad(primary, 7)} ${rpad(total - primary, 11)} ${rpad(total, 6)} ${rpad(fp, 14)}`);
   }
+  console.log(`fingerprinted memes: ${fingerprinted.map((m) => m.name).join(", ")}`);
   return memes;
 }
 
@@ -51,18 +58,17 @@ function fixturePhotos(): string[] {
     .filter((p) => !filter || p.includes(filter));
 }
 
-interface PhotoResult {
-  name: string;
+interface AppResult {
   scores: FaceScores;
-  top: string;
-  top12: string[]; // meme ids, best first
-  distinct: number;
-  sameAsPrev: number;
-  shareAny: number;
+  vector: number[];
+  winner: string; // the meme the app showed
+  title: string;
+  why: string;
+  blurb: string;
 }
 
-/** Face scores for a photo, read from the real app's /result?debug=1 box. Null when no face is found. */
-async function faceScores(page: import("@playwright/test").Page, photo: string): Promise<FaceScores | null> {
+/** What the real app produced for a photo: read from its /result?debug=1 box and card. Null if no face. */
+async function runApp(page: import("@playwright/test").Page, photo: string): Promise<AppResult | null> {
   await page.goto(`${BASE}/?debug=1`, { waitUntil: "networkidle" });
   await page.setInputFiles("input[type=file]:not([capture])", photo);
   await page.getByRole("button", { name: "Find the meme" }).click();
@@ -77,76 +83,79 @@ async function faceScores(page: import("@playwright/test").Page, photo: string):
     const [label, value] = line.trim().split(/\s+/);
     if ((LABELS as readonly string[]).includes(label)) scores[label as (typeof LABELS)[number]] = Number(value);
   }
-  return scores;
+  const vector = lines
+    .find((l) => l.startsWith("vector: "))!
+    .slice(8)
+    .split(",")
+    .map(Number);
+  const winnerLine = lines.find((l) => l.startsWith("winner: "))!.slice(8);
+  const card = page.locator("#share-card");
+  return {
+    scores,
+    vector,
+    winner: winnerLine.slice(0, winnerLine.lastIndexOf(" (")), // "Name (87%, label, fingerprint)" -> "Name"
+    title: (await card.locator("h1").innerText()).trim(),
+    why: (await card.locator("p", { hasText: /^Why:/ }).innerText()).trim(),
+    blurb: (await card.locator("h1 + p").first().innerText().catch(() => "")).trim(),
+  };
 }
 
 async function partB(memes: Meme[]): Promise<void> {
   const photos = fixturePhotos();
-  console.log(`\n=== B. ${photos.length} photos: face scores, top ${TOP_N} memes by fit, ${PICKS} picks ===`);
-  const byId = new Map(memes.map((m) => [m.id, m]));
-  const results: PhotoResult[] = [];
+  console.log(`\n=== B. ${photos.length} photos ===`);
+  const rows: { name: string; label: string; winner: string; tied: number }[] = [];
+  let mismatches = 0;
+  let unstable = 0;
 
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     const page = await (await browser.newContext()).newPage();
     for (const photo of photos) {
       const name = path.relative(path.join(ROOT, "tests", "fixtures"), photo).replace(/\\/g, "/");
-      const scores = await faceScores(page, photo);
-      if (!scores) {
+      const app = await runApp(page, photo);
+      if (!app) {
         console.log(`\n${name}: no face found`);
         continue;
       }
-      const sorted = [...LABELS].sort((a, b) => scores[b] - scores[a]);
+      const sorted = [...LABELS].sort((a, b) => app.scores[b] - app.scores[a]);
       console.log(`\n${name}`);
-      console.log(`  face scores: ${sorted.map((l) => `${l} ${scores[l].toFixed(2)}`).join("  ")}`);
+      console.log(`  face scores: ${sorted.slice(0, 4).map((l) => `${l} ${app.scores[l].toFixed(2)}`).join("  ")}`);
 
-      const ranked = rankMemes(scores, memes).slice(0, TOP_N);
-      console.log(`  top ${TOP_N} by fit:`);
-      ranked.forEach((r, i) => console.log(`    ${rpad(i + 1, 2)}. ${r.fit.toFixed(3)}  ${pad(r.meme.name, 46)} [${r.meme.label}]`));
+      // The same matching, run here. Twice, to check it is stable.
+      const first = bestMatch(app.scores, app.vector, memes)!;
+      const second = bestMatch(app.scores, app.vector, memes)!;
+      const same = first.winner.meme.id === second.winner.meme.id;
+      if (!same) unstable++;
+      const agrees = first.winner.meme.name === app.winner;
+      if (!agrees) mismatches++;
 
-      resetPickHistory();
-      const seen = new Set<string>();
-      let sameAsPrev = 0;
-      let shareAny = 0;
-      let prev: string[] = [];
-      for (let i = 0; i < PICKS; i++) {
-        const ids = pickMemes(scores, memes).map((r) => r.meme.id);
-        ids.forEach((id) => seen.add(id));
-        if (i > 0 && [...ids].sort().join() === [...prev].sort().join()) sameAsPrev++;
-        if (i > 0 && ids.some((id) => prev.includes(id))) shareAny++;
-        prev = ids;
+      for (const r of first.candidates) {
+        const parts = r.usedFingerprint
+          ? `0.6*cos ${r.similarity!.toFixed(2)} + 0.4*labels ${r.labelFit.toFixed(2)}`
+          : `0.9*labels ${r.labelFit.toFixed(2)}`;
+        const tag = r === first.winner ? "WINNER    " : "runner-up ";
+        console.log(`  ${tag} ${r.fit.toFixed(3)}  ${pad(r.meme.name, 44)} [${pad(r.meme.label, 8)}] ${r.usedFingerprint ? "FINGERPRINT" : "labels only"}  (${parts})`);
       }
-      console.log(`  ${PICKS} picks -> ${seen.size} distinct memes; identical to previous: ${sameAsPrev}/${PICKS - 1}; shared one with previous: ${shareAny}/${PICKS - 1}`);
-      results.push({ name, scores, top: sorted[0], top12: ranked.map((r) => r.meme.id), distinct: seen.size, sameAsPrev, shareAny });
+      if (first.tied.length > 1) console.log(`  near-tie: ${first.tied.length} memes within 2% of the top fit; broken by a stable hash of the face`);
+      console.log(`  why:   ${whyLine(traitsFor(app.vector), first.winner.meme.name)}`);
+      console.log(`  card:  title "${app.title}"${app.blurb ? `, blurb "${app.blurb}"` : ""}`);
+      console.log(`  same photo twice -> ${same ? "identical winner" : "DIFFERENT"}; this script ${agrees ? "agrees" : "DISAGREES"} with the app (${app.winner})`);
+      rows.push({ name, label: sorted[0], winner: first.winner.meme.name, tied: first.tied.length });
     }
   } finally {
     await browser.close();
   }
 
-  // ---- summary ----
-  console.log(`\n=== SUMMARY (${results.length} photos with a face) ===`);
-  console.log(`${pad("photo", 34)} ${pad("top label", 10)} ${rpad("distinct/50", 11)}  most similar other photo (top-${TOP_N} overlap)`);
-  for (const r of results) {
-    let best = { name: "-", overlap: -1 };
-    for (const o of results) {
-      if (o === r) continue;
-      const overlap = r.top12.filter((id) => o.top12.includes(id)).length;
-      if (overlap > best.overlap) best = { name: o.name, overlap };
-    }
-    console.log(`${pad(r.name, 34)} ${pad(r.top, 10)} ${rpad(r.distinct, 11)}  ${best.name} (${best.overlap}/${TOP_N})`);
-  }
-  const lists = new Set(results.map((r) => r.top12.join(",")));
-  const labelsSeen = new Set(results.map((r) => r.top));
-  console.log(`\ndistinct top-${TOP_N} lists: ${lists.size} of ${results.length} photos`);
-  console.log(`distinct top face labels: ${labelsSeen.size}  ${JSON.stringify(Object.fromEntries([...labelsSeen].map((l) => [l, results.filter((r) => r.top === l).length])))}`);
-  console.log(`min distinct memes in ${PICKS} picks: ${Math.min(...results.map((r) => r.distinct))}`);
-  void byId;
+  console.log(`\n=== SUMMARY (${rows.length} photos with a face) ===`);
+  console.log(`${pad("photo", 34)} ${pad("top label", 10)} winner`);
+  for (const r of rows) console.log(`${pad(r.name, 34)} ${pad(r.label, 10)} ${r.winner}${r.tied > 1 ? `  (tie of ${r.tied})` : ""}`);
+  console.log(`\ndifferent winners: ${new Set(rows.map((r) => r.winner)).size} across ${rows.length} photos`);
+  console.log(`unstable (same input, different winner): ${unstable}   script/app disagreements: ${mismatches}`);
 }
 
 async function main(): Promise<void> {
-  const only = process.env.PARTS?.toLowerCase().split(",") ?? ["a", "b"];
   const memes = await partA();
-  if (only.includes("b")) await partB(memes);
+  await partB(memes);
 }
 
 main().catch((err) => {

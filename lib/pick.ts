@@ -1,3 +1,5 @@
+import { cosine } from "@/lib/blendshapes";
+import type { BlendshapeVector } from "@/lib/blendshapes";
 import type { Meme } from "@/lib/memes";
 import type { ExpressionLabel } from "@/lib/types";
 
@@ -5,25 +7,28 @@ export type FaceScores = Record<ExpressionLabel, number>;
 
 export interface RankedMeme {
   meme: Meme;
-  /** How well the meme fits the face, 0..1: sum over labels of faceScore * memeWeight. */
+  /** Overall fit, 0..1. */
   fit: number;
+  /** The label part: sum over labels of faceScore * memeWeight. */
+  labelFit: number;
+  /** Cosine similarity of the two faces, or null when the meme has no fingerprint. */
+  similarity: number | null;
+  /** True when the fingerprint contributed to `fit`. */
+  usedFingerprint: boolean;
 }
 
-export const PICKS = 3;
-/** Memes are picked from this many of the best fits. */
-export const TOP_N = 12;
-/** Memes shown in the last this-many results are avoided when the pool allows it. */
-export const RESULT_HISTORY = 6;
+/** fit = FINGERPRINT_SHARE * cosine + LABEL_SHARE * labelFit, for memes with a fingerprint. */
+export const FINGERPRINT_SHARE = 0.6;
+export const LABEL_SHARE = 0.4;
+/** Memes without a fingerprint can only use the labels, so they count a little less: fit = labelFit * this. */
+export const LABEL_ONLY_FACTOR = 0.9;
+/** Memes whose fit is within this fraction of the best are treated as tied. */
+export const TIE_MARGIN = 0.02;
+/** How many of the best candidates the debug view lists. */
+export const CANDIDATES_SHOWN = 5;
 
-/** In-memory only: ids of the memes in each of the last RESULT_HISTORY results, newest first. */
-let recentResults: string[][] = [];
-
-export function resetPickHistory(): void {
-  recentResults = [];
-}
-
-/** Fit(meme) = sum over labels of faceScores[label] * meme.labels[label]. */
-export function fitOf(meme: Meme, faceScores: FaceScores): number {
+/** The label part of the fit: sum over labels of faceScore * memeWeight. */
+export function labelFitOf(meme: Meme, faceScores: FaceScores): number {
   let fit = 0;
   for (const [label, weight] of Object.entries(meme.labels) as [ExpressionLabel, number][]) {
     fit += (faceScores[label] ?? 0) * weight;
@@ -31,11 +36,22 @@ export function fitOf(meme: Meme, faceScores: FaceScores): number {
   return fit;
 }
 
-/** Every meme with its fit, best first. Ties go to the name alphabetically (deterministic). */
-export function rankMemes(faceScores: FaceScores, memes: Meme[]): RankedMeme[] {
-  return memes
-    .map((meme) => ({ meme, fit: fitOf(meme, faceScores) }))
-    .sort((a, b) => b.fit - a.fit || a.meme.name.localeCompare(b.meme.name));
+/**
+ * Fit of a meme for a face. With a fingerprint: 0.6 * cosine(user face, meme face) + 0.4 * labelFit.
+ * Without one: labelFit * 0.9.
+ */
+export function scoreMeme(meme: Meme, faceScores: FaceScores, userFace: BlendshapeVector): RankedMeme {
+  const labelFit = labelFitOf(meme, faceScores);
+  if (meme.blendshapes) {
+    const similarity = cosine(userFace, meme.blendshapes);
+    return { meme, fit: FINGERPRINT_SHARE * similarity + LABEL_SHARE * labelFit, labelFit, similarity, usedFingerprint: true };
+  }
+  return { meme, fit: labelFit * LABEL_ONLY_FACTOR, labelFit, similarity: null, usedFingerprint: false };
+}
+
+/** Every meme with its fit, best first. Equal fits go to the name alphabetically (deterministic). */
+export function rankMemes(faceScores: FaceScores, userFace: BlendshapeVector, memes: Meme[]): RankedMeme[] {
+  return memes.map((m) => scoreMeme(m, faceScores, userFace)).sort((a, b) => b.fit - a.fit || a.meme.name.localeCompare(b.meme.name));
 }
 
 /** Display score 60..95 from the fit (approximate, and labeled as such in the UI). */
@@ -43,54 +59,45 @@ export function displayScore(fit: number): number {
   return Math.round(Math.min(95, Math.max(60, 60 + fit * 35)));
 }
 
-const nameKey = (m: Meme) => m.name.trim().toLowerCase();
-
 /**
- * The candidates for this pick: the top TOP_N fits, minus memes shown in the last RESULT_HISTORY results.
- * If that would leave fewer than PICKS different names, the history is shortened (last 5 results, 4, ...)
- * until the pool allows it.
+ * A stable number for a face: a 32-bit hash (FNV-1a) of its blendshape vector rounded to 0.1. Rounding keeps
+ * tiny differences (the same photo, re-decoded) from changing it. Used only to break near-ties.
  */
-function candidates(top: RankedMeme[]): RankedMeme[] {
-  const needed = Math.min(PICKS, new Set(top.map((r) => nameKey(r.meme))).size);
-  for (let k = Math.min(RESULT_HISTORY, recentResults.length); k >= 0; k--) {
-    const avoid = new Set(recentResults.slice(0, k).flat());
-    const pool = top.filter((r) => !avoid.has(r.meme.id));
-    if (new Set(pool.map((r) => nameKey(r.meme))).size >= needed) return pool;
+export function faceHash(userFace: BlendshapeVector): number {
+  const text = userFace.map((v) => Math.round(v * 10)).join(",");
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
   }
-  return top;
+  return h >>> 0;
+}
+
+export interface Match {
+  /** The one meme to show. */
+  winner: RankedMeme;
+  /** Memes ranked best first. */
+  ranked: RankedMeme[];
+  /** The memes within TIE_MARGIN of the best fit (just the winner when there is no near-tie). */
+  tied: RankedMeme[];
+  /** The best few candidates for the debug view; always includes the winner. */
+  candidates: RankedMeme[];
 }
 
 /**
- * Picks 3 memes: weighted random from the top 12 by fit (weight = fit squared, so better fits come up
- * more often but are not guaranteed), no repeated names, avoiding recent results when possible.
- * Returned best fit first. Only the meme LIST may be cached elsewhere; this re-draws on every call.
+ * The single best meme for a face: the highest fit. If several memes are within 2% of the top fit, the tie is
+ * broken by a stable hash of the face (not by chance), so the same photo always gives the same meme.
+ * Returns null when there are no memes.
  */
-export function pickMemes(faceScores: FaceScores, memes: Meme[], random: () => number = Math.random): RankedMeme[] {
-  const top = rankMemes(faceScores, memes).slice(0, TOP_N);
-  const pool = candidates(top);
-  const picks: RankedMeme[] = [];
-  const usedNames = new Set<string>();
+export function bestMatch(faceScores: FaceScores, userFace: BlendshapeVector, memes: Meme[]): Match | null {
+  const ranked = rankMemes(faceScores, userFace, memes);
+  if (ranked.length === 0) return null;
 
-  for (let n = 0; n < PICKS; n++) {
-    let options = pool.filter((r) => !usedNames.has(nameKey(r.meme)));
-    // Recent-avoidance left too little to choose from: fall back to the whole top list.
-    if (options.length === 0) options = top.filter((r) => !usedNames.has(nameKey(r.meme)));
-    if (options.length === 0) break;
+  const top = ranked[0].fit;
+  // Sorted by id so the choice does not depend on the order of near-equal fits.
+  const tied = ranked.filter((r) => r.fit >= top * (1 - TIE_MARGIN)).sort((a, b) => a.meme.id.localeCompare(b.meme.id));
+  const winner = tied[faceHash(userFace) % tied.length];
 
-    const weights = options.map((r) => r.fit * r.fit + 1e-9); // the epsilon keeps a pool of all-zero fits pickable
-    let roll = random() * weights.reduce((a, b) => a + b, 0);
-    let chosen = options[options.length - 1];
-    for (let i = 0; i < options.length; i++) {
-      roll -= weights[i];
-      if (roll <= 0) {
-        chosen = options[i];
-        break;
-      }
-    }
-    picks.push(chosen);
-    usedNames.add(nameKey(chosen.meme));
-  }
-
-  recentResults = [picks.map((r) => r.meme.id), ...recentResults].slice(0, RESULT_HISTORY);
-  return picks.sort((a, b) => b.fit - a.fit);
+  const candidates = ranked.slice(0, Math.max(CANDIDATES_SHOWN, ranked.indexOf(winner) + 1));
+  return { winner, ranked, tied, candidates };
 }

@@ -16,29 +16,52 @@ export interface Meme {
   label: ExpressionLabel;
   /** Weight per label (primary 1.0, up to 2 secondaries 0.3 to 0.6). */
   labels: Partial<Record<ExpressionLabel, number>>;
+  /** The meme face's 35 expressive blendshapes (lib/blendshapes.ts order), or null when it has no single clear face. */
+  blendshapes: number[] | null;
+  /** Short witty caption (8 words at most). */
+  blurb?: string;
+  /** A fun title for whoever matches this meme. */
+  title?: string;
 }
 
-let memes: Promise<Meme[]> | null = null;
+export interface MemeList {
+  memes: Meme[];
+  /** "live": fresh Imgflip urls. "snapshot": the saved list (Imgflip was unavailable). */
+  source: "live" | "snapshot";
+  /** Why the snapshot was used, as reported by the server. */
+  reason?: string;
+}
+
+let memeList: Promise<MemeList> | null = null;
 
 /** Fetches /api/memes once per session (memoized). A failed load can be retried. Sends no photo, no body. */
-export function loadMemes(): Promise<Meme[]> {
-  if (!memes) {
-    memes = fetch("/api/memes")
-      .then((res) => {
+export function loadMemeList(): Promise<MemeList> {
+  if (!memeList) {
+    memeList = fetch("/api/memes")
+      .then(async (res) => {
         if (!res.ok) throw new Error(`/api/memes responded ${res.status}`);
-        return res.json() as Promise<(Omit<Meme, "labels"> & { labels?: Meme["labels"] })[]>;
-      })
-      .then((list) => {
+        const list = (await res.json()) as (Omit<Meme, "labels" | "blendshapes"> & { labels?: Meme["labels"]; blendshapes?: Meme["blendshapes"] })[];
         if (!Array.isArray(list) || list.length === 0) throw new Error("/api/memes returned no memes");
+
+        const source = res.headers.get("x-memes-source") === "snapshot" ? "snapshot" : "live";
+        const reason = res.headers.get("x-memes-reason") ?? undefined;
+        if (source === "snapshot") {
+          console.warn(`[MemeMatch] memes: using the saved SNAPSHOT, not live Imgflip data. Reason: ${reason ?? "unknown"}`);
+        }
         // Older snapshots had no weights: treat the primary label as the only one.
-        return list.map((m) => ({ ...m, labels: m.labels ?? { [m.label]: 1 } }));
+        const memes = list.map((m) => ({ ...m, labels: m.labels ?? { [m.label]: 1 }, blendshapes: m.blendshapes ?? null }));
+        return { memes, source, reason } satisfies MemeList;
       })
       .catch((err) => {
-        memes = null;
+        memeList = null;
         throw new MemesLoadError(err);
       });
   }
-  return memes;
+  return memeList;
+}
+
+export async function loadMemes(): Promise<Meme[]> {
+  return (await loadMemeList()).memes;
 }
 
 export async function getMemesByLabel(label: ExpressionLabel): Promise<Meme[]> {

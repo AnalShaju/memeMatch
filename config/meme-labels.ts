@@ -27,17 +27,17 @@ export const MEME_LABELS: Record<string, LabelSpec> = {
 
   // smug
   "97984": ["smug", ["happy", 0.3]], // Disaster Girl
-  "129242436": ["smug", ["judging", 0.4]], // Change My Mind
+  "129242436": ["smug", ["judging", 0.4], ["neutral", 0.3]], // Change My Mind
   "102156234": ["smug", ["judging", 0.4]], // Mocking Spongebob
-  "178591752": ["smug", ["happy", 0.3]], // Tuxedo Winnie The Pooh
+  "178591752": ["smug", ["happy", 0.3], ["neutral", 0.3]], // Tuxedo Winnie The Pooh
   "370867422": ["smug", ["cringe", 0.4]], // Megamind peeking
-  "89370399": ["smug", ["judging", 0.3]], // Roll Safe Think About It
+  "89370399": ["smug", ["judging", 0.3], ["neutral", 0.3]], // Roll Safe Think About It
   "163573": ["smug", ["happy", 0.5], ["shocked", 0.3]], // Imagination Spongebob
   "84341851": ["smug", ["angry", 0.4]], // Evil Kermit
-  "133946291": ["smug", ["happy", 0.4]], // You know, I'm something of a scientist myself
+  "133946291": ["smug", ["happy", 0.4], ["neutral", 0.3]], // You know, I'm something of a scientist myself
   "16464531": ["smug", ["judging", 0.5]], // But That's None Of My Business
-  "29562797": ["smug", ["judging", 0.4]], // I'm The Captain Now
-  "29617627": ["smug", ["judging", 0.4]], // Look At Me
+  "29562797": ["smug", ["judging", 0.4], ["neutral", 0.3]], // I'm The Captain Now
+  "29617627": ["smug", ["judging", 0.4], ["neutral", 0.3]], // Look At Me
   "101716": ["smug", ["happy", 0.5]], // Yo Dawg Heard You
   "221578498": ["smug", ["happy", 0.4]], // Grant Gustin over grave
   "284929871": ["smug", ["tired", 0.4]], // They don't know
@@ -47,14 +47,14 @@ export const MEME_LABELS: Record<string, LabelSpec> = {
   "181913649": ["judging", ["smug", 0.4]], // Drake Hotline Bling
   "91998305": ["judging", ["smug", 0.4], ["happy", 0.3]], // Drake Blank
   "129315248": ["judging", ["smug", 0.4]], // No - Yes
-  "61579": ["judging", ["smug", 0.5]], // One Does Not Simply
+  "61579": ["judging", ["smug", 0.5], ["neutral", 0.3]], // One Does Not Simply
   "77045868": ["judging", ["neutral", 0.4]], // Pawn Stars Best I Can Do
   "110163934": ["judging", ["tired", 0.4]], // I Bet He's Thinking About Other Women
-  "61520": ["judging", ["confused", 0.5]], // Futurama Fry (suspicious squint)
+  "61520": ["judging", ["confused", 0.5], ["neutral", 0.3]], // Futurama Fry (suspicious squint)
   "21735": ["judging", ["neutral", 0.4]], // The Rock Driving
 
   // confused
-  "101470": ["confused", ["smug", 0.4]], // Ancient Aliens
+  "101470": ["confused", ["smug", 0.4], ["neutral", 0.3]], // Ancient Aliens
   "110133729": ["confused", ["judging", 0.3]], // spiderman pointing at spiderman
   "92084495": ["confused", ["angry", 0.3]], // Charlie Conspiracy
   "61556": ["confused", ["shocked", 0.4]], // Grandma Finds The Internet
@@ -76,7 +76,7 @@ export const MEME_LABELS: Record<string, LabelSpec> = {
 
   // cringe
   "27813981": ["cringe", ["happy", 0.4], ["tired", 0.3]], // Hide the Pain Harold
-  "148909805": ["cringe", ["confused", 0.4]], // Monkey Puppet
+  "148909805": ["cringe", ["confused", 0.4], ["neutral", 0.3]], // Monkey Puppet
   "61585": ["cringe", ["happy", 0.4]], // Bad Luck Brian
   "101956210": ["cringe", ["shocked", 0.3]], // Whisper and Goosebumps
   "427308417": ["cringe", ["shocked", 0.5]], // 0 days without (Lenny, Simpsons)
@@ -86,4 +86,16 @@ export const MEME_LABELS: Record<string, LabelSpec> = {
   "224015000": ["neutral", ["tired", 0.3]], // Bernie Sanders Once Again Asking
   "14371066": ["neutral", ["judging", 0.3]], // Star Wars Yoda
   "354700819": ["neutral", ["tired", 0.4]], // Two guys on a bus
+};
+
+/**
+ * Memes where MediaPipe "finds a face" but the fingerprint would be misleading, so they match on labels only.
+ * (Animals, puppets, cartoons and CGI, and images made of panels with different expressions.)
+ */
+export const NO_FINGERPRINT: Record<string, string> = {
+  "14371066": "Star Wars Yoda: a CGI character, not a human face",
+  "148909805": "Monkey Puppet: a puppet animal",
+  "91538330": "X, X Everywhere: animated toys",
+  "181913649": "Drake Hotline Bling: two panels with opposite expressions, only one was read",
+  "99683372": "Sleeping Shaq: two panels (asleep / intense), only one was read",
 };

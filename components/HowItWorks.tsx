@@ -25,7 +25,7 @@ const STEPS: readonly Step[] = [
   },
   {
     title: "Meet your meme twin",
-    body: "Get your top 3 matches, a funny title, and a card to share.",
+    body: "Get your best match, a funny title, and a card to share.",
     fill: "white",
     rotate: -1,
   },

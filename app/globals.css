@@ -144,7 +144,7 @@ body {
     }
   }
 
-  /* Vibe bars: 24px high, 3px border, yellow fill. Used on the share card and top 3. */
+  /* Progress bar: 24px high, 3px border, yellow fill. Used on the loading screen. */
   .bar-track {
     height: 24px;
     border: 3px solid #111111;
@@ -204,16 +204,6 @@ body {
     }
   }
 
-  /* Hero meme swap: new meme fades in over 200ms. */
-  .fade-in {
-    animation: fade-in 200ms ease-out both;
-  }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
   .btn-brutal:disabled {
     cursor: progress;
     opacity: 0.6;
@@ -266,8 +256,7 @@ body {
     transition: none;
   }
   .skeleton,
-  .reveal,
-  .fade-in {
+  .reveal {
     animation: none;
   }
   /* No sweeping line; the progress bar still fills. */

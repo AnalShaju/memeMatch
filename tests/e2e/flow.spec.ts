@@ -1,8 +1,11 @@
+import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import snapshot from "../../data/meme-labels.json";
 
 const FIXTURES = path.join(__dirname, "..", "fixtures");
+const MEME_DATA = snapshot as unknown as { name: string; label: string; title?: string; labels: Record<string, number> }[];
 const TITLES = [
   "The Laughing Menace",
   "The Main Character",
@@ -46,25 +49,23 @@ async function expectResult(page: Page) {
   const card = page.locator("#share-card");
   await expect(card).toBeVisible({ timeout: 40_000 });
 
-  // Title
+  // Title: the hero meme's own title when it has one, otherwise the title for the detected expression.
   const title = (await card.locator("h1").innerText()).trim();
-  expect(TITLES).toContain(title);
+  const heroName = await card.locator("img:not([alt='Your photo'])").getAttribute("alt");
+  const heroTitle = MEME_DATA.find((m) => m.name === heroName)?.title;
+  if (heroTitle) expect(title).toBe(heroTitle);
+  else expect(TITLES).toContain(title);
 
-  // 3 memes (hero + 2 in "Also matched"), all served through the same-origin image proxy and loaded.
-  const memeSrcs = [
-    await card.locator("img:not([alt='Your photo'])").getAttribute("src"),
-    ...(await page.locator("section[aria-labelledby=also-title] img").evaluateAll((els) => els.map((e) => e.getAttribute("src")))),
-  ];
-  expect(memeSrcs).toHaveLength(3);
-  for (const src of memeSrcs) expect(src).toMatch(/^\/api\/meme-image\?url=https%3A%2F%2Fi\.imgflip\.com%2F/);
-  // Only the card and the "Also matched" row: Next keeps the hidden home page in the DOM too,
-  // and its lazy-loaded stickers never load while hidden.
+  // Exactly one meme: the hero on the card, served through the same-origin image proxy. Nothing else.
+  await expect(card.locator("img:not([alt='Your photo'])")).toHaveCount(1);
+  expect(await card.locator("img:not([alt='Your photo'])").getAttribute("src")).toMatch(/^\/api\/meme-image\?url=https%3A%2F%2Fi\.imgflip\.com%2F/);
+  await expect(page.getByText("Also matched")).toHaveCount(0);
+  await expect(page.locator("section[aria-labelledby=also-title]")).toHaveCount(0);
+  // Only the card: Next keeps the hidden home page in the DOM too, and its lazy-loaded stickers never load while hidden.
   await expect
     .poll(() =>
       page.evaluate(() =>
-        [...document.querySelectorAll("#share-card img, section[aria-labelledby=also-title] img")].every(
-          (i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0,
-        ),
+        [...document.querySelectorAll("#share-card img")].every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0),
       ),
     )
     .toBe(true);
@@ -144,6 +145,8 @@ test.describe("flow", () => {
       await findButton(page).click();
       await expectResult(page);
       const debug = await page.getByTestId("debug").innerText();
+      // Every real result says how it was produced; the demo/placeholder paths must never be what a real photo gets.
+      expect(debug).toMatch(/source: face=mediapipe\s+memes=(live|snapshot)/);
       const label = debug.match(/label: (\w+)/)![1];
       const confidence = debug.match(/confidence: ([\d.]+)/)![1];
       labels[name] = label;
@@ -223,4 +226,118 @@ test("/api/health reports every check ok", async ({ request }) => {
   expect(failing).toEqual([]);
   expect(res.status()).toBe(200);
   expect(body.ok).toBe(true);
+});
+
+/* ------------------------------ accuracy, stability and variety through the real app ------------------------------ */
+
+
+/** Every portrait available: the three main fixtures plus tests/fixtures/faces. (The faces folder is partly git-ignored.) */
+function portraitFixtures(): string[] {
+  const main = ["smiling", "shocked", "neutral"].map((n) => path.join(FIXTURES, `${n}.jpg`));
+  const extra = fs.existsSync(path.join(FIXTURES, "faces")) ? fs.readdirSync(path.join(FIXTURES, "faces")).filter((f) => /\.jpe?g$/i.test(f)).map((f) => path.join(FIXTURES, "faces", f)) : [];
+  return [...main, ...extra].filter((f) => fs.existsSync(f));
+}
+
+/** Runs the real flow for one photo. Returns the winning meme's name, or null if no face was found. */
+async function matchFor(page: Page, photo: string): Promise<{ winner: string; why: string; title: string } | null> {
+  await page.goto("/?debug=1");
+  await page.setInputFiles("input[type=file]:not([capture])", photo);
+  await findButton(page).click();
+  const outcome = await Promise.race([
+    page.getByTestId("debug").waitFor({ timeout: 40_000 }).then(() => "ok"),
+    page.getByTestId("error").waitFor({ timeout: 40_000 }).then(() => "error"),
+  ]);
+  if (outcome === "error") return null;
+
+  // The meme on the card really has an image.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("#share-card img")].every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0),
+      ),
+    )
+    .toBe(true);
+
+  const debug = await page.getByTestId("debug").innerText();
+  const winner = debug.match(/^winner: (.+) \(\d+%/m)![1];
+  const card = page.locator("#share-card");
+  return { winner, why: (await card.locator("p", { hasText: /^Why:/ }).innerText()).trim(), title: (await card.locator("h1").innerText()).trim() };
+}
+
+test("matching is stable per photo, varied across faces, and sensible for a smile", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const photos = portraitFixtures();
+  const results: { name: string; winner: string; why: string }[] = [];
+
+  for (const photo of photos) {
+    const context = await browser.newContext(); // a brand-new visitor each time
+    const page = await context.newPage();
+    const r = await matchFor(page, photo);
+    await context.close();
+    if (!r) continue; // art with no detectable face
+    results.push({ name: path.basename(photo), winner: r.winner, why: r.why });
+  }
+  test.skip(results.length < 5, `needs at least 5 portraits with a face (found ${results.length}); see tests/fixtures/README.md`);
+
+  console.log("\nWINNERS and why\n" + results.map((r) => `${r.name.padEnd(30)} ${r.winner}\n${"".padEnd(30)} ${r.why}`).join("\n"));
+
+  // Different faces give different winners.
+  const winners = new Set(results.map((r) => r.winner));
+  console.log(`different winners: ${winners.size} across ${results.length} faces`);
+  expect(winners.size).toBeGreaterThanOrEqual(4);
+
+  // The same photo twice (in two separate visits) gives the identical winner.
+  for (const photo of [photos[0], photos[photos.length - 1]]) {
+    const first = results.find((r) => r.name === path.basename(photo));
+    if (!first) continue;
+    const context = await browser.newContext();
+    const again = await matchFor(await context.newPage(), photo);
+    await context.close();
+    expect(again?.winner, `${path.basename(photo)} run twice`).toEqual(first.winner);
+  }
+
+  // A smile never gets a stern or neutral-only meme as the winner.
+  for (const name of ["smiling.jpg", "laughing.jpg"]) {
+    const r = results.find((x) => x.name === name);
+    if (!r) continue;
+    const meme = MEME_DATA.find((m) => m.name === r.winner)!;
+    expect(["neutral", "judging", "angry"], `${name} got "${meme.name}" (${meme.label})`).not.toContain(meme.label);
+  }
+});
+
+test("the card shows the meme's own title and blurb, and a Why line", async ({ page }) => {
+  const r = await matchFor(page, path.join(FIXTURES, "smiling.jpg"));
+  expect(r).not.toBeNull();
+  expect(r!.why).toMatch(/^Why: .+ = .+ energy$/);
+  expect(r!.why).toContain(r!.winner); // names the meme that is the hero
+  expect(r!.why).not.toMatch(/^Vibe:/);
+  const card = page.locator("#share-card");
+  await expect(card.getByText(/^Vibe:/)).toHaveCount(0);
+  await expect(card.locator("h1 + p")).toBeVisible(); // the blurb, small text under the title
+});
+
+test("the result is one meme: no 'Also matched' row, and 48px between the card, the actions and the score line", async ({ page }) => {
+  await page.goto("/result?demo=1");
+  const card = page.locator("#share-card");
+  await expect(card).toBeVisible();
+  await expect(page.getByText("Also matched")).toHaveCount(0);
+  await expect(card.locator("img:not([alt='Your photo'])")).toHaveCount(1);
+
+  // The result fades and slides in over 300ms: measure after that, or the boxes are mid-animation.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
+
+  const box = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!;
+  const cardBox = await box(card);
+  const downloadBox = await box(page.getByRole("button", { name: "Download card" }));
+  const linkBox = await box(page.getByRole("link", { name: "Get another meme" }));
+  const scoreBox = await box(page.getByText(/% match\. Just for fun\./));
+
+  // card bottom -> top of the actions: 48px. Last action (the link) bottom -> score line top: 48px.
+  expect(Math.round(downloadBox.y - (cardBox.y + cardBox.height))).toBe(48);
+  expect(Math.round(scoreBox.y - (linkBox.y + linkBox.height))).toBe(48);
+  // Everything is centred on the same vertical line.
+  const mid = (b: { x: number; width: number }) => b.x + b.width / 2;
+  for (const b of [downloadBox, linkBox, scoreBox]) expect(Math.abs(mid(b) - mid(cardBox))).toBeLessThan(80);
+  expect(Math.abs(mid(linkBox) - mid(cardBox))).toBeLessThan(2);
+  expect(Math.abs(mid(scoreBox) - mid(cardBox))).toBeLessThan(2);
 });
