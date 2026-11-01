@@ -225,6 +225,10 @@ export function getFaceLandmarker(): Promise<FaceLandmarker> {
 
 /** Start loading the model early (e.g. as soon as a photo is chosen). Errors surface later, in analyzeExpression. */
 export function preloadFaceLandmarker(): void {
+  // The scanner is about 40 MB (wasm + model). With Data Saver on, do not fetch it speculatively: it still
+  // loads when the match actually runs, just later.
+  const connection = typeof navigator !== "undefined" ? (navigator as Navigator & { connection?: { saveData?: boolean } }).connection : undefined;
+  if (connection?.saveData) return;
   getFaceLandmarker().catch(() => {});
 }
 

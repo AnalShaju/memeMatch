@@ -40,26 +40,18 @@ function usePhotoSrc(url: string): { src: string; ready: boolean } {
   return { src: done ? inlined.src : url, ready: done };
 }
 
-/** Neubrutalism skeleton laid over the card while it is being drawn to a PNG. */
+/** Neubrutalism skeleton laid over the card while it is being drawn to a PNG (or while the page loads). */
 export function CardSkeleton({ className = "" }: { className?: string }) {
   return (
-    <div aria-hidden="true" className={`skeleton flex flex-col items-center gap-5 p-6 ${className}`}>
-      <div className="h-[55%] w-[86%] border-[3px] border-ink bg-lavender shadow-[6px_6px_0_#111]" />
-      <div className="h-8 w-3/4 border-[3px] border-ink bg-white" />
-      <div className="h-4 w-1/3 border-[3px] border-ink bg-white" />
+    <div aria-hidden="true" className={`skeleton flex flex-col items-center justify-center p-6 ${className}`}>
+      <div className="h-[72%] w-[90%] border-[3px] border-ink bg-lavender shadow-[6px_6px_0_#111]" />
     </div>
   );
 }
 
 interface ShareCardProps {
   photoUrl: string;
-  /** The meme's own title, or the title for the detected expression. */
-  title: string;
-  /** The meme's short caption, shown in small text under the title when it has one. */
-  blurb?: string;
-  /** "Why: worried brows + dropped jaw = Futurama Fry energy" */
-  why: string;
-  /** The meme shown as the hero. Changing it fades the new one in. */
+  /** The meme shown as the hero. Its name is the image's alt text. */
   meme: MemeMatch;
   /** True while the PNG is being made; shows the skeleton over the card. */
   busy: boolean;
@@ -68,12 +60,12 @@ interface ShareCardProps {
 }
 
 /*
- * Every size inside the card is in cqw (a % of the card's width), so the card is
- * the same picture on a phone and on desktop. 7.08cqw = 34px and 3.33cqw = 16px at
- * the 480px maximum. Borders and shadows stay fixed in px. Do not use cqw on the
- * card element itself: it refers to the nearest container ABOVE it.
+ * The card is only pictures: the meme, the user's photo and a tiny [YOUR DOMAIN] footer. Everything inside
+ * is sized in cqw (a % of the card's width), so it is the same picture on a phone and on desktop.
+ * Borders, shadows and the 12px footer stay fixed in px. Do not use cqw on the card element itself:
+ * it refers to the nearest container ABOVE it.
  */
-export default function ShareCard({ photoUrl, title, blurb, why, meme, busy, onReadyChange, cardRef }: ShareCardProps) {
+export default function ShareCard({ photoUrl, meme, busy, onReadyChange, cardRef }: ShareCardProps) {
   const photo = usePhotoSrc(photoUrl);
   const { ready } = photo;
 
@@ -82,15 +74,15 @@ export default function ShareCard({ photoUrl, title, blurb, why, meme, busy, onR
   }, [ready, onReadyChange]);
 
   return (
-    <div className="relative mx-auto w-full max-w-[480px]">
+    <div className="share-card-wrap relative mx-auto">
       <div
         id="share-card"
         ref={cardRef}
         className="flex w-full flex-col rounded-sm border-4 border-ink bg-white shadow-[12px_12px_0_#111] [aspect-ratio:4/5] [container-type:inline-size]"
       >
-        <div className="flex min-h-0 flex-1 flex-col justify-center" style={{ padding: "5cqw 4cqw 2cqw" }}>
-          {/* Hero: lavender block (tilted -2deg) holding the starburst and the meme; the photo overlaps its bottom-left corner. */}
-          <div className="relative mx-auto" style={{ width: "86cqw", height: "68cqw" }}>
+        <div className="flex min-h-0 flex-1 flex-col justify-center" style={{ padding: "4cqw 4cqw 0" }}>
+          {/* Hero: a lavender block (tilted -2deg) with the starburst and the meme; the photo overlaps its bottom-left corner. */}
+          <div className="relative mx-auto" style={{ width: "92cqw", height: "96cqw" }}>
             <div className="absolute inset-0 -rotate-2 border-[3px] border-ink bg-lavender shadow-[6px_6px_0_#111]">
               <div className="absolute inset-0 flex items-center justify-center">
                 <svg
@@ -98,7 +90,7 @@ export default function ShareCard({ photoUrl, title, blurb, why, meme, busy, onR
                   preserveAspectRatio="none"
                   aria-hidden="true"
                   className="absolute"
-                  style={{ width: "64cqw", height: "64cqw" }}
+                  style={{ width: "82cqw", height: "82cqw" }}
                 >
                   <polygon
                     points={starburstPoints()}
@@ -109,13 +101,9 @@ export default function ShareCard({ photoUrl, title, blurb, why, meme, busy, onR
                     vectorEffect="non-scaling-stroke"
                   />
                 </svg>
+                {/* The meme is about 80% of the card's width. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={meme.src}
-                  alt={meme.name}
-                  className="relative object-contain"
-                  style={{ width: "70cqw", height: "58cqw" }}
-                />
+                <img src={meme.src} alt={meme.name} className="relative object-contain" style={{ width: "80cqw", height: "86cqw" }} />
               </div>
             </div>
 
@@ -127,25 +115,9 @@ export default function ShareCard({ photoUrl, title, blurb, why, meme, busy, onR
               <img src={photo.src} alt="Your photo" className="h-full w-full object-cover" />
             </div>
           </div>
-
-          <div className="text-center" style={{ marginTop: "12cqw" }}>
-            <h1 className="text-balance font-heading leading-[1.05]" style={{ fontSize: "max(20px, 7.08cqw)" }}>
-              {title}
-            </h1>
-            {blurb && (
-              <p className="text-balance font-medium leading-snug opacity-70" style={{ fontSize: "max(11px, 2.7cqw)", marginTop: "1.6cqw" }}>
-                {blurb}
-              </p>
-            )}
-            <p className="mx-auto text-balance font-bold leading-snug" style={{ fontSize: "max(12px, 3cqw)", marginTop: "2cqw", maxWidth: "88cqw" }}>
-              {why}
-            </p>
-          </div>
         </div>
 
-        <p className="pb-[2.5cqw] text-center font-bold leading-none" style={{ fontSize: "max(9px, 2.2cqw)" }}>
-          [YOUR DOMAIN]
-        </p>
+        <p className="pb-[2.5cqw] pt-[3cqw] text-center text-[12px] font-bold leading-none">[YOUR DOMAIN]</p>
       </div>
 
       {(busy || !ready) && <CardSkeleton className="absolute inset-0 rounded-sm border-4 border-ink bg-cream" />}

@@ -14,21 +14,22 @@ const boltProps = {
 
 export default function Nav() {
   return (
-    <header className="mx-auto flex w-full max-w-[1040px] items-center justify-between gap-3 px-4 py-4 sm:py-5">
+    // Side and top padding grow around a notch (viewport-fit=cover + env(safe-area-inset-*)); 16px otherwise.
+    <header className="mx-auto flex w-full max-w-[1040px] items-center justify-between gap-3 pb-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] sm:pb-5 sm:pt-[max(1.25rem,env(safe-area-inset-top))]">
       <Link
         href="/"
-        className="-rotate-2 rounded-sm border-[3px] border-ink bg-yellow px-2 py-1.5 font-heading text-sm leading-none shadow-[5px_5px_0_#111] sm:px-3 sm:text-xl"
+        className="inline-flex -rotate-2 items-center rounded-sm border-[3px] border-ink bg-yellow px-2 py-1.5 font-heading text-base leading-none shadow-[5px_5px_0_#111] max-sm:min-h-11 pointer-coarse:min-h-11 sm:px-3 sm:text-xl"
       >
         MemeMatch
       </Link>
       <nav aria-label="Main" className="flex items-center gap-2 sm:gap-4">
         {/* "/#..." so the links also work from /result */}
-        <Link href="/#how-it-works" className="nav-link hidden sm:inline-block">
+        <Link href="/#how-it-works" className="nav-link hidden sm:inline-flex sm:items-center">
           How it Works
         </Link>
         <Link
           href="/#upload"
-          className="btn-brutal min-h-11 gap-1.5 whitespace-nowrap rounded-full bg-yellow px-2.5 text-[12px] sm:gap-2 sm:px-5 sm:text-base"
+          className="btn-brutal min-h-11 gap-1.5 whitespace-nowrap rounded-full bg-yellow px-3 text-base max-[399px]:hidden sm:gap-2 sm:px-5"
         >
           <svg
             {...boltProps}

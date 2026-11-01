@@ -52,6 +52,10 @@ export interface MatchResult {
   label: ExpressionLabel;
   /** The single best match. */
   match: MemeMatch;
+  /** A title for the result: the meme's own, or the one for the detected expression. Not shown in the UI right now (only in ?debug=1). */
+  title: string;
+  /** "Why: worried brows + dropped jaw = Futurama Fry energy". Not shown in the UI right now (only in ?debug=1). */
+  why: string;
   source?: MatchSource;
   /** Friendly phrases for the user's strongest expressions (up to 2), for the "Why" line. */
   traits?: string[];

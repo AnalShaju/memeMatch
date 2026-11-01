@@ -4,7 +4,8 @@ import { loadMemeList, MemesLoadError } from "@/lib/memes";
 import { withStage } from "@/lib/stages";
 import { memeSrc } from "@/lib/memeSrc";
 import { bestMatch, displayScore } from "@/lib/pick";
-import { traitsFor } from "@/lib/traits";
+import { titleFor } from "@/lib/titles";
+import { traitsFor, whyLine } from "@/lib/traits";
 
 /** The loading screen stays up at least this long, even when the analysis is faster. */
 export const MIN_LOADING_MS = 1500;
@@ -85,6 +86,7 @@ export async function findMatch(
       ...(meme.blurb ? { blurb: meme.blurb } : {}),
       usedFingerprint,
     };
+    const traits = traitsFor(blendshapes);
     const candidates: Candidate[] = found.candidates.map((r) => ({
       name: r.meme.name,
       fit: r.fit,
@@ -97,8 +99,10 @@ export async function findMatch(
       photoUrl,
       label,
       match,
+      title: meme.title ?? titleFor(label),
+      why: whyLine(traits, meme.name),
       analysis: { confidence, top5, scores, inputs, blendshapes, candidates, tied: found.tied.length },
-      traits: traitsFor(blendshapes),
+      traits,
       source: { face: "mediapipe", memes: memesSource, ...(memesReason ? { reason: memesReason } : {}) },
     };
   } catch (err) {

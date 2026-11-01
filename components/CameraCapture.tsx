@@ -15,15 +15,27 @@ type Phase = "starting" | "live" | "captured" | "error";
 type ErrorKind = "denied" | "none" | "busy";
 
 const ERROR_COPY: Record<ErrorKind, string> = {
-  denied: "Camera access was blocked. Allow it in your browser settings, or upload a photo instead.",
+  denied:
+    "Camera access was blocked. Allow it in your browser settings, or upload a photo instead.",
   none: "No camera found. Upload a photo instead.",
   busy: "Your camera is busy in another app. Close it and try again.",
 };
 
 function classifyError(err: unknown): ErrorKind {
-  const name = err instanceof DOMException || err instanceof Error ? err.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") return "denied";
-  if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") return "busy";
+  const name =
+    err instanceof DOMException || err instanceof Error ? err.name : "";
+  if (
+    name === "NotAllowedError" ||
+    name === "SecurityError" ||
+    name === "PermissionDeniedError"
+  )
+    return "denied";
+  if (
+    name === "NotReadableError" ||
+    name === "TrackStartError" ||
+    name === "AbortError"
+  )
+    return "busy";
   return "none"; // NotFoundError, OverconstrainedError and anything unexpected
 }
 
@@ -47,7 +59,11 @@ interface CameraCaptureProps {
   onUpload: () => void;
 }
 
-export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptureProps) {
+export default function CameraCapture({
+  onUse,
+  onClose,
+  onUpload,
+}: CameraCaptureProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -84,7 +100,11 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
       const id = ++startId.current;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: wanted, width: { ideal: 1280 }, height: { ideal: 1280 } },
+          video: {
+            facingMode: wanted,
+            width: { ideal: 1280 },
+            height: { ideal: 1280 },
+          },
           audio: false,
         });
         if (id !== startId.current) {
@@ -99,8 +119,13 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
           await video.play().catch(() => {});
         }
         setPhase("live");
-        const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-        if (id === startId.current) setMultiple(devices.filter((d) => d.kind === "videoinput").length > 1);
+        const devices = await navigator.mediaDevices
+          .enumerateDevices()
+          .catch(() => []);
+        if (id === startId.current)
+          setMultiple(
+            devices.filter((d) => d.kind === "videoinput").length > 1,
+          );
       } catch (err) {
         if (id !== startId.current) return;
         setError(classifyError(err));
@@ -136,7 +161,10 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
       if (document.hidden) {
         cancelPending();
         stopStream();
-      } else if (phaseRef.current === "live" || phaseRef.current === "starting") {
+      } else if (
+        phaseRef.current === "live" ||
+        phaseRef.current === "starting"
+      ) {
         restart(facingRef.current);
       }
     }
@@ -175,7 +203,9 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
     }
     if (e.key !== "Tab") return;
     const focusable = Array.from(
-      dialogRef.current?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? [],
+      dialogRef.current?.querySelectorAll<HTMLElement>(
+        "button:not([disabled])",
+      ) ?? [],
     );
     if (focusable.length === 0) {
       e.preventDefault();
@@ -232,11 +262,11 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
     restart(next);
   }
 
-  const frameWidth = "min(100%, 420px, max(220px, calc(100dvh - 360px)))";
   const showFrame = phase !== "error";
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-cream p-3 sm:items-center sm:p-6">
+    // Full-screen (100dvh) on phones; a centred card from 640px up. The padding keeps everything clear of a notch and the home bar.
+    <div className="fixed inset-0 z-50 flex h-dvh items-stretch justify-center overflow-y-auto bg-cream sm:items-center sm:p-6 short-landscape:items-stretch short-landscape:p-0">
       <div
         ref={dialogRef}
         role="dialog"
@@ -244,13 +274,10 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
         aria-label="Take a photo"
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="my-auto w-full max-w-[520px] rounded-sm border-4 border-ink bg-cream p-4 shadow-[10px_10px_0_#111] outline-none sm:p-6"
+        className="camera-panel flex min-h-dvh w-full flex-col bg-cream pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] outline-none sm:my-auto sm:min-h-0 sm:max-w-[520px] sm:rounded-sm sm:border-4 sm:border-ink sm:p-6 sm:shadow-[10px_10px_0_#111]"
       >
         {showFrame && (
-          <div
-            className="relative mx-auto aspect-square overflow-hidden border-[3px] border-ink bg-ink shadow-[10px_10px_0_#111]"
-            style={{ width: frameWidth }}
-          >
+          <div className="camera-frame relative mx-auto aspect-square w-full overflow-hidden border-[3px] border-ink bg-ink shadow-[10px_10px_0_#111] sm:w-[min(100%,420px,max(220px,calc(100dvh_-_360px)))]">
             {/* Live preview, mirrored like a mirror (front camera only). The captured file is never mirrored. */}
             <video
               ref={videoRef}
@@ -258,11 +285,17 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
               playsInline
               muted
               className={`absolute inset-0 h-full w-full object-cover ${phase === "live" ? "" : "invisible"}`}
-              style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }}
+              style={{
+                transform: facing === "user" ? "scaleX(-1)" : undefined,
+              }}
             />
             {phase === "captured" && shot && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={shot.url} alt="Your photo" className="absolute inset-0 h-full w-full object-cover" />
+              <img
+                src={shot.url}
+                alt="Your photo"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
             )}
             {phase === "live" && (
               <div
@@ -270,12 +303,19 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
                 className="pointer-events-none absolute left-1/2 top-1/2 h-[74%] w-[56%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border-2 border-dashed border-white/60"
               />
             )}
-            {phase === "starting" && <div aria-hidden="true" className="skeleton absolute inset-0 opacity-90" />}
+            {phase === "starting" && (
+              <div
+                aria-hidden="true"
+                className="skeleton absolute inset-0 opacity-90"
+              />
+            )}
           </div>
         )}
 
         {(phase === "live" || phase === "starting") && (
-          <p className="mt-6 text-center text-sm font-bold">Face the light, look at the camera.</p>
+          <p className="mt-5 text-center text-base font-bold sm:mt-6 sm:text-sm short-landscape:text-base">
+            Face the light, look at the camera.
+          </p>
         )}
 
         {/* Errors are announced here. */}
@@ -287,7 +327,7 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
           )}
         </div>
 
-        <div className="mt-6 flex flex-col gap-4">
+        <div className="camera-controls mt-auto flex flex-col gap-4 pt-6 sm:mt-6 sm:pt-0">
           {phase === "captured" ? (
             <>
               <button
@@ -298,7 +338,11 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
               >
                 Use this photo
               </button>
-              <button type="button" onClick={retake} className="btn-brutal btn-secondary w-full bg-white">
+              <button
+                type="button"
+                onClick={retake}
+                className="btn-brutal btn-secondary w-full bg-white"
+              >
                 Retake
               </button>
             </>
@@ -342,11 +386,19 @@ export default function CameraCapture({ onUse, onClose, onUpload }: CameraCaptur
                 Capture
               </button>
               <div className="flex gap-4">
-                <button type="button" onClick={onClose} className="btn-brutal btn-secondary flex-1 bg-white">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="btn-brutal btn-secondary flex-1 bg-white"
+                >
                   Cancel
                 </button>
                 {multiple && (
-                  <button type="button" onClick={switchCamera} className="btn-brutal btn-secondary flex-1 bg-white">
+                  <button
+                    type="button"
+                    onClick={switchCamera}
+                    className="btn-brutal btn-secondary flex-1 bg-white"
+                  >
                     <svg {...iconProps} width={20} height={20}>
                       <path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" />
                       <path d="M20 4v4h-4M4 20v-4h4" />

@@ -33,8 +33,8 @@ export default function LoadingScreen({
   }, []);
 
   return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center py-10 text-center">
-      <div className="relative aspect-square w-[min(78vw,320px)] overflow-hidden border-[3px] border-ink bg-lavender-tint shadow-[10px_10px_0_#111]">
+    <section className="flex min-h-[70dvh] flex-col items-center justify-center pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-6 text-center sm:pt-10 short-landscape:min-h-0 short-landscape:flex-row short-landscape:gap-12 short-landscape:py-4">
+      <div className="relative aspect-square w-[min(70vw,320px)] shrink-0 overflow-hidden short-landscape:w-[min(36vw,calc(100dvh-120px))] border-[3px] border-ink bg-lavender-tint shadow-[10px_10px_0_#111]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={photoUrl}
@@ -47,31 +47,33 @@ export default function LoadingScreen({
         />
       </div>
 
-      <div
-        aria-hidden="true"
-        className="bar-track mt-10 w-[min(78vw,320px)] shadow-[5px_5px_0_#111]"
-      >
+      <div className="flex flex-col items-center">
         <div
-          className="bar-fill load-fill"
-          style={{ animationDuration: `${BAR_MS}ms` }}
-        />
+          aria-hidden="true"
+          className="bar-track mt-10 w-[min(70vw,320px)] shadow-[5px_5px_0_#111] short-landscape:mt-0"
+        >
+          <div
+            className="bar-fill load-fill"
+            style={{ animationDuration: `${BAR_MS}ms` }}
+          />
+        </div>
+
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-6 min-h-[3.5rem] max-w-[340px] font-heading text-xl leading-snug sm:text-2xl"
+        >
+          {MESSAGES[index]}
+        </p>
+
+        <Link
+          href="/"
+          onClick={onCancel}
+          className="mt-4 inline-flex items-center text-base font-bold max-sm:mt-2 max-sm:min-h-11 pointer-coarse:mt-2 pointer-coarse:min-h-11 underline underline-offset-4"
+        >
+          Start over
+        </Link>
       </div>
-
-      <p
-        role="status"
-        aria-live="polite"
-        className="mt-6 min-h-[3.5rem] max-w-[340px] font-heading text-xl leading-snug sm:text-2xl"
-      >
-        {MESSAGES[index]}
-      </p>
-
-      <Link
-        href="/"
-        onClick={onCancel}
-        className="mt-4 text-base font-bold underline underline-offset-4"
-      >
-        Start over
-      </Link>
     </section>
   );
 }

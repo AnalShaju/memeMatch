@@ -32,15 +32,14 @@ export default function Hero() {
   return (
     <section aria-labelledby="hero-title" className="flex flex-col items-center text-center">
       {/* Slab: wrapper carries rotation + hard shadow, so the clip-path never cuts them off. */}
-      <div className="relative mt-8 w-full max-w-[1000px] sm:mt-10">
+      <div className="relative mt-5 w-full max-w-[1000px] sm:mt-10">
         <Sparks />
         <div className="slab">
           <div className="slab-outer">
-            <div className="slab-inner px-5 py-7 sm:px-10 sm:py-10">
+            <div className="slab-inner px-4 py-5 sm:px-10 sm:py-10">
               <h1
                 id="hero-title"
-                className="font-heading"
-                style={{ fontSize: "clamp(44px, 7.4vw, 88px)", lineHeight: 0.95 }}
+                className="font-heading text-[clamp(34px,10vw,48px)] leading-[0.95] sm:text-[clamp(44px,7.4vw,88px)]"
               >
                 Find the meme that looks like{" "}
                 <span className="relative inline-block">
@@ -66,8 +65,8 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Tagline overlaps the slab's bottom edge by about 12px. */}
-      <p className="relative z-10 -mt-3 max-w-[700px] text-balance rotate-[1.5deg] rounded-sm border-[3px] border-ink bg-white px-4 py-3 text-[17px] font-bold leading-snug shadow-[5px_5px_0_#111] sm:text-[20px]">
+      {/* Tagline overlaps the slab's bottom edge by about 12px (about 6px on phones, to stay tucked under it). */}
+      <p className="relative z-10 -mt-1.5 max-w-[700px] text-balance rotate-[1.5deg] rounded-sm border-[3px] border-ink bg-white px-4 py-3 text-base font-bold leading-snug shadow-[5px_5px_0_#111] max-[359px]:py-2 sm:-mt-3 sm:text-[20px]">
         Upload a selfie and find the meme that matches your mood.
       </p>
 

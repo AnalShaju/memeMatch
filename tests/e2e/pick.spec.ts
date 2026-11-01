@@ -140,3 +140,17 @@ test("no code is left over from the old top-3 result", () => {
   expect(fs.existsSync(path.join(ROOT, "components", "AlsoMatched.tsx"))).toBe(false);
   expect(MEMES.some((m) => "family" in m)).toBe(false);
 });
+
+test("the UI no longer renders a title, blurb, why-line or score (the data is kept for ?debug=1)", () => {
+  const ui = ["app/result/page.tsx", "components/ShareCard.tsx"].map((f) => ({ f, text: fs.readFileSync(path.join(ROOT, f), "utf8") }));
+  const rendering = /whyLine|titleFor|toPercent|\bblurb=|\bwhy=|\btitle=|Vibe|Just for fun|You are\b|Tag your friend/;
+  for (const { f, text } of ui) {
+    const hits = text.split("\n").map((line, i) => ({ line, n: i + 1 })).filter((x) => rendering.test(x.line));
+    expect(hits.map((h) => `${f}:${h.n}: ${h.line.trim()}`)).toEqual([]);
+  }
+  // ...while the matching still produces them.
+  const matching = fs.readFileSync(path.join(ROOT, "lib", "match.ts"), "utf8");
+  expect(matching).toMatch(/title: meme\.title \?\? titleFor\(label\)/);
+  expect(matching).toMatch(/why: whyLine\(traits, meme\.name\)/);
+  expect(matching).toMatch(/blurb/);
+});

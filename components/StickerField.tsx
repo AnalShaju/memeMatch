@@ -102,7 +102,7 @@ export function StickerColumn({ side }: { side: "left" | "right" }) {
 export function StickerRow() {
   if (STICKERS.length === 0) return null; // nothing to show, and no empty gap
   return (
-    <div aria-hidden="true" className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-8 [--d:76px] sm:hidden">
+    <div aria-hidden="true" className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-6 [--d:72px] sm:hidden">
       {ROW.map((item) => {
         const s = stickerFor(item.pick);
         if (!s) return null;

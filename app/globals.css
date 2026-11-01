@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone held sideways: wide, but with no height to spare. Use as short-landscape:... */
+@custom-variant short-landscape (@media (orientation: landscape) and (max-height: 500px));
+
 /* Design tokens (Tailwind v4 reads theme tokens from CSS, not tailwind.config) */
 @theme inline {
   --color-cream: #fff8ed;
@@ -16,12 +19,18 @@
 html {
   background: var(--color-cream);
   scroll-behavior: smooth;
+  /* Tilted cards and hard shadows must never create sideways scroll. */
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background: var(--color-cream);
   color: var(--color-ink);
   font-family: var(--font-body);
+  overflow-x: clip;
 }
 
 @layer base {
@@ -62,13 +71,16 @@ body {
       transform 120ms ease-out,
       box-shadow 120ms ease-out;
   }
-  .btn-brutal:hover,
+  /* Lift on hover only for devices that can hover; a touch screen never gets a stuck "hover" state. */
+  @media (hover: hover) {
+    .btn-brutal:hover {
+      transform: translate(-3px, -3px);
+      box-shadow: 9px 9px 0 #111111;
+    }
+  }
+  /* Keyboard focus: same lift, plus the 3px ink outline (from base) and a 3px yellow offset ring */
   .btn-brutal:focus-visible {
     transform: translate(-3px, -3px);
-    box-shadow: 9px 9px 0 #111111;
-  }
-  /* 3px ink outline (from base) + 3px yellow offset ring, same lift as hover */
-  .btn-brutal:focus-visible {
     box-shadow:
       9px 9px 0 #111111,
       0 0 0 3px #ffe500;
@@ -96,10 +108,21 @@ body {
       transform 120ms ease-out,
       background-color 120ms ease-out;
   }
-  .nav-link:hover,
+  @media (hover: hover) {
+    .nav-link:hover {
+      background-color: #ffe500;
+      transform: rotate(-1deg);
+    }
+  }
   .nav-link:focus-visible {
     background-color: #ffe500;
     transform: rotate(-1deg);
+  }
+  /* Touch screens: a finger needs a 44px target (a mouse keeps the compact link). */
+  @media (pointer: coarse) {
+    .nav-link {
+      min-height: 44px;
+    }
   }
 
   /* Drop zone: lifts 2px and darkens on hover, turns yellow on drag-over */
@@ -111,10 +134,12 @@ body {
       box-shadow 120ms ease-out,
       background-color 120ms ease-out;
   }
-  .dropzone:hover {
-    background-color: #ddbbff;
-    transform: translate(-2px, -2px);
-    box-shadow: 10px 10px 0 #111111;
+  @media (hover: hover) {
+    .dropzone:hover {
+      background-color: #ddbbff;
+      transform: translate(-2px, -2px);
+      box-shadow: 10px 10px 0 #111111;
+    }
   }
   .dropzone[data-dragging="true"] {
     background-color: #ffe500;
@@ -125,8 +150,10 @@ body {
     transform: rotate(var(--r, 0deg)) scale(1);
     transition: transform 150ms ease-out;
   }
-  .sticker-tilt:hover {
-    transform: rotate(calc(var(--r, 0deg) + 3deg)) scale(1.06);
+  @media (hover: hover) {
+    .sticker-tilt:hover {
+      transform: rotate(calc(var(--r, 0deg) + 3deg)) scale(1.06);
+    }
   }
 
   /*
@@ -215,8 +242,79 @@ body {
   .badge-tilt {
     transition: transform 150ms ease-out;
   }
-  .badge-tilt:hover {
-    transform: rotate(-6deg);
+  @media (hover: hover) {
+    .badge-tilt:hover {
+      transform: rotate(-6deg);
+    }
+  }
+
+  /*
+   * Result card size. On phones the card also has to leave room for the nav and the buttons below it
+   * (two stacked 52px buttons, the link, the gaps), so it is at most (100dvh - 312px) tall, keeping its 4:5
+   * shape, so the width is 0.8 of that. At 390x844 this changes nothing; it only shrinks the card on short phones.
+   */
+  .share-card-wrap {
+    width: min(100%, 480px);
+  }
+  @media (max-width: 639px) {
+    .share-card-wrap {
+      width: min(100%, 480px, calc((100dvh - 312px) * 0.8));
+    }
+  }
+
+  /*
+   * A phone held sideways (short and wide) is wider than the 640px breakpoint but has no height to spare:
+   * the result puts the card on the left and the buttons on the right, and the camera shows the preview
+   * next to its controls.
+   */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .share-card-wrap {
+      width: 100%;
+    }
+    .result-layout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+    }
+    /* The card is a flex item, so it needs a real width (a percentage would collapse): 4:5 and (100dvh - 110px) tall. */
+    .result-layout > .result-card {
+      flex: none;
+      margin-top: 8px !important; /* beats the sm:mt-10 utility on the same element */
+      width: min(46vw, calc((100dvh - 108px) * 0.8));
+    }
+    .result-layout > .result-actions {
+      margin-top: 0 !important;
+      width: auto;
+      min-width: 240px;
+    }
+    .result-layout .result-buttons {
+      flex-direction: column;
+      width: 100%;
+    }
+    .camera-panel {
+      flex-direction: row !important;
+      align-items: center;
+      gap: 24px;
+      min-height: 100dvh !important;
+      max-width: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding-top: max(0.75rem, env(safe-area-inset-top)) !important;
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom)) !important;
+      padding-left: max(1rem, env(safe-area-inset-left)) !important;
+      padding-right: max(1rem, env(safe-area-inset-right)) !important;
+    }
+    .camera-frame {
+      flex: none;
+      width: min(48%, calc(100dvh - 40px)) !important;
+    }
+    .camera-controls {
+      flex: 1;
+      margin-top: 0 !important;
+      padding-top: 0 !important;
+    }
   }
 
   /*

@@ -25,7 +25,7 @@ const STEPS: readonly Step[] = [
   },
   {
     title: "Meet your meme twin",
-    body: "Get your best match, a funny title, and a card to share.",
+    body: "Get your best meme match and a card to share.",
     fill: "white",
     rotate: -1,
   },
@@ -87,7 +87,7 @@ function Sparks() {
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="my-20 scroll-mt-6">
+    <section id="how-it-works" aria-labelledby="how-title" className="mb-0 mt-12 scroll-mt-6 sm:my-20">
       <div className="text-center">
         <div className="relative inline-block">
           <h2
@@ -115,11 +115,11 @@ export default function HowItWorks() {
         </svg>
       </div>
 
-      <ol className="mx-auto mt-14 grid max-w-[1000px] list-none items-stretch gap-10 p-0 md:grid-cols-3 md:gap-x-16">
+      <ol className="mx-auto mt-12 grid max-w-[1000px] list-none items-stretch gap-5 p-0 sm:mt-14 sm:gap-10 md:grid-cols-3 md:gap-x-16">
         {STEPS.map((step, i) => (
           <li
             key={step.title}
-            className={`step-card relative rounded-sm border-[3px] border-ink p-7 ${FILL[step.fill]}`}
+            className={`step-card relative rounded-sm border-[3px] border-ink p-4 sm:p-7 ${FILL[step.fill]}`}
             style={
               {
                 "--r": `${step.rotate}deg`,
@@ -129,12 +129,12 @@ export default function HowItWorks() {
           >
             <span
               aria-hidden="true"
-              className="absolute -left-4 -top-5 flex h-14 w-14 -rotate-6 items-center justify-center border-[3px] border-ink bg-white font-heading text-[28px] leading-none shadow-[5px_5px_0_#111]"
+              className="absolute -left-2 -top-5 flex h-11 w-11 -rotate-6 items-center justify-center border-[3px] border-ink bg-white font-heading text-[24px] leading-none shadow-[5px_5px_0_#111] sm:-left-4 sm:h-14 sm:w-14 sm:text-[28px]"
             >
               {i + 1}
             </span>
-            <h3 className="mt-5 font-heading text-[26px] leading-tight">{step.title}</h3>
-            <p className="mt-3 text-[17px] font-medium" style={{ lineHeight: 1.45 }}>
+            <h3 className="mt-5 font-heading text-[22px] leading-tight sm:text-[26px]">{step.title}</h3>
+            <p className="mt-3 text-base font-medium sm:text-[17px]" style={{ lineHeight: 1.45 }}>
               {step.body}
             </p>
             {i < STEPS.length - 1 && <Arrow />}

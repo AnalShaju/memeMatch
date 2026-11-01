@@ -89,14 +89,15 @@ async function runApp(page: import("@playwright/test").Page, photo: string): Pro
     .split(",")
     .map(Number);
   const winnerLine = lines.find((l) => l.startsWith("winner: "))!.slice(8);
-  const card = page.locator("#share-card");
+  // The card is pictures only now; the title, blurb and why-line are in the debug box.
+  const field = (name: string) => (lines.find((l) => l.startsWith(`${name}: `)) ?? "").slice(name.length + 2);
   return {
     scores,
     vector,
     winner: winnerLine.slice(0, winnerLine.lastIndexOf(" (")), // "Name (87%, label, fingerprint)" -> "Name"
-    title: (await card.locator("h1").innerText()).trim(),
-    why: (await card.locator("p", { hasText: /^Why:/ }).innerText()).trim(),
-    blurb: (await card.locator("h1 + p").first().innerText().catch(() => "")).trim(),
+    title: field("title"),
+    why: field("why"),
+    blurb: field("blurb"),
   };
 }
 
@@ -138,7 +139,7 @@ async function partB(memes: Meme[]): Promise<void> {
       }
       if (first.tied.length > 1) console.log(`  near-tie: ${first.tied.length} memes within 2% of the top fit; broken by a stable hash of the face`);
       console.log(`  why:   ${whyLine(traitsFor(app.vector), first.winner.meme.name)}`);
-      console.log(`  card:  title "${app.title}"${app.blurb ? `, blurb "${app.blurb}"` : ""}`);
+      console.log(`  data (not shown on the card): title "${app.title}", blurb "${app.blurb}"`);
       console.log(`  same photo twice -> ${same ? "identical winner" : "DIFFERENT"}; this script ${agrees ? "agrees" : "DISAGREES"} with the app (${app.winner})`);
       rows.push({ name, label: sorted[0], winner: first.winner.meme.name, tied: first.tied.length });
     }

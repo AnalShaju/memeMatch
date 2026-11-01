@@ -6,14 +6,6 @@ import snapshot from "../../data/meme-labels.json";
 
 const FIXTURES = path.join(__dirname, "..", "fixtures");
 const MEME_DATA = snapshot as unknown as { name: string; label: string; title?: string; labels: Record<string, number> }[];
-const TITLES = [
-  "The Laughing Menace",
-  "The Main Character",
-  "The Confused Legend",
-  "The Smug Menace",
-  "The Professional Overthinker",
-  "The Internet's Favourite Disaster",
-];
 
 /** Records every request so we can prove the photo never left the browser. */
 function trackRequests(page: Page) {
@@ -49,18 +41,34 @@ async function expectResult(page: Page) {
   const card = page.locator("#share-card");
   await expect(card).toBeVisible({ timeout: 40_000 });
 
-  // Title: the hero meme's own title when it has one, otherwise the title for the detected expression.
-  const title = (await card.locator("h1").innerText()).trim();
-  const heroName = await card.locator("img:not([alt='Your photo'])").getAttribute("alt");
-  const heroTitle = MEME_DATA.find((m) => m.name === heroName)?.title;
-  if (heroTitle) expect(title).toBe(heroTitle);
-  else expect(TITLES).toContain(title);
+  // The card is pictures only: no title, no why-line, no blurb, no score. The only text is the tiny footer.
+  expect((await card.innerText()).trim()).toBe("[YOUR DOMAIN]");
+  await expect(card.locator("h1, h2, h3")).toHaveCount(0);
+  await expect(card.locator("p")).toHaveCount(1);
+  expect(await card.locator("p").evaluate((el) => getComputedStyle(el).fontSize)).toBe("12px");
+  expect(await card.locator("p").evaluate((el) => Number(getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(700);
 
   // Exactly one meme: the hero on the card, served through the same-origin image proxy. Nothing else.
   await expect(card.locator("img:not([alt='Your photo'])")).toHaveCount(1);
   expect(await card.locator("img:not([alt='Your photo'])").getAttribute("src")).toMatch(/^\/api\/meme-image\?url=https%3A%2F%2Fi\.imgflip\.com%2F/);
   await expect(page.getByText("Also matched")).toHaveCount(0);
   await expect(page.locator("section[aria-labelledby=also-title]")).toHaveCount(0);
+
+  // The meme image is visible and has its name as alt text (screen readers still need to know what it is).
+  const meme = card.locator("img:not([alt='Your photo'])");
+  await expect(meme).toBeVisible();
+  const alt = await meme.getAttribute("alt");
+  expect(MEME_DATA.some((m) => m.name === alt), `alt "${alt}" is a meme name`).toBe(true);
+  await expect(card.getByAltText("Your photo")).toBeVisible();
+
+  // The page shows only the card and the buttons: no headline, no score line, nothing under the card.
+  // (Without the ?debug=1 box, which is allowed to show the data.)
+  const pageText = await page.getByRole("main").evaluate((main) => {
+    const copy = main.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll("[data-testid=debug]").forEach((el) => el.remove());
+    return copy.textContent ?? "";
+  });
+  expect(pageText).not.toMatch(/You are|% match|Just for fun|Why:|Vibe:|energy|Tag your friend|Also matched/);
   // Only the card: Next keeps the hidden home page in the DOM too, and its lazy-loaded stickers never load while hidden.
   await expect
     .poll(() =>
@@ -73,7 +81,11 @@ async function expectResult(page: Page) {
   const download = page.getByRole("button", { name: "Download card" });
   await expect(download).toBeVisible();
   await expect(download).toBeEnabled();
-  return { card, title };
+  await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+  const another = page.getByRole("link", { name: "Get another meme" });
+  await expect(another).toBeVisible();
+  expect(await another.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
+  return { card };
 }
 
 test.describe("flow", () => {
@@ -239,7 +251,7 @@ function portraitFixtures(): string[] {
 }
 
 /** Runs the real flow for one photo. Returns the winning meme's name, or null if no face was found. */
-async function matchFor(page: Page, photo: string): Promise<{ winner: string; why: string; title: string } | null> {
+async function matchFor(page: Page, photo: string): Promise<{ winner: string; why: string; title: string; debug: string } | null> {
   await page.goto("/?debug=1");
   await page.setInputFiles("input[type=file]:not([capture])", photo);
   await findButton(page).click();
@@ -260,8 +272,8 @@ async function matchFor(page: Page, photo: string): Promise<{ winner: string; wh
 
   const debug = await page.getByTestId("debug").innerText();
   const winner = debug.match(/^winner: (.+) \(\d+%/m)![1];
-  const card = page.locator("#share-card");
-  return { winner, why: (await card.locator("p", { hasText: /^Why:/ }).innerText()).trim(), title: (await card.locator("h1").innerText()).trim() };
+  // The title, blurb and why-line are not on the card any more; they are still in the matching output.
+  return { winner, why: debug.match(/^why: (.+)$/m)![1], title: debug.match(/^title: (.+)$/m)![1], debug };
 }
 
 test("matching is stable per photo, varied across faces, and sensible for a smile", async ({ browser }) => {
@@ -305,23 +317,34 @@ test("matching is stable per photo, varied across faces, and sensible for a smil
   }
 });
 
-test("the card shows the meme's own title and blurb, and a Why line", async ({ page }) => {
+test("the title, blurb and why-line are still produced (?debug=1) but are not on the card", async ({ page }) => {
   const r = await matchFor(page, path.join(FIXTURES, "smiling.jpg"));
   expect(r).not.toBeNull();
+  // In the matching output:
   expect(r!.why).toMatch(/^Why: .+ = .+ energy$/);
-  expect(r!.why).toContain(r!.winner); // names the meme that is the hero
-  expect(r!.why).not.toMatch(/^Vibe:/);
+  expect(r!.why).toContain(r!.winner);
+  expect(r!.title.length).toBeGreaterThan(0);
+  expect(r!.debug).toMatch(/^blurb: .+$/m);
+  // ...and nowhere on the card or the page:
   const card = page.locator("#share-card");
-  await expect(card.getByText(/^Vibe:/)).toHaveCount(0);
-  await expect(card.locator("h1 + p")).toBeVisible(); // the blurb, small text under the title
+  await expect(card.getByText(r!.title)).toHaveCount(0);
+  await expect(card.getByText(r!.why)).toHaveCount(0);
+  await expect(card.getByText(/Why:|Vibe:/)).toHaveCount(0);
+  expect((await card.innerText()).trim()).toBe("[YOUR DOMAIN]");
 });
 
-test("the result is one meme: no 'Also matched' row, and 48px between the card, the actions and the score line", async ({ page }) => {
+test("the page is the card and the actions only, 48px apart, centred", async ({ page }) => {
   await page.goto("/result?demo=1");
   const card = page.locator("#share-card");
   await expect(card).toBeVisible();
-  await expect(page.getByText("Also matched")).toHaveCount(0);
   await expect(card.locator("img:not([alt='Your photo'])")).toHaveCount(1);
+  await expect(page.getByText("Also matched")).toHaveCount(0);
+
+  // All the text in the page body: the footer on the card, the two buttons and the link. (Plus a heading for screen readers.)
+  const lines = (await page.getByRole("main").innerText()).split("\n").map((l) => l.trim()).filter(Boolean);
+  expect(lines.filter((l) => l !== "Your meme match")).toEqual(["[YOUR DOMAIN]", "Download card", "Share", "Get another meme"]);
+  await expect(page.getByRole("button", { name: "Download card" })).toHaveAttribute("aria-label", /Download card/);
+  await expect(page.getByRole("button", { name: "Share" })).toHaveAttribute("aria-label", /Share/);
 
   // The result fades and slides in over 300ms: measure after that, or the boxes are mid-animation.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
@@ -329,15 +352,14 @@ test("the result is one meme: no 'Also matched' row, and 48px between the card, 
   const box = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!;
   const cardBox = await box(card);
   const downloadBox = await box(page.getByRole("button", { name: "Download card" }));
+  const shareBox = await box(page.getByRole("button", { name: "Share" }));
   const linkBox = await box(page.getByRole("link", { name: "Get another meme" }));
-  const scoreBox = await box(page.getByText(/% match\. Just for fun\./));
 
-  // card bottom -> top of the actions: 48px. Last action (the link) bottom -> score line top: 48px.
+  // 48px from the card to the actions; the buttons side by side; the link centred under them.
   expect(Math.round(downloadBox.y - (cardBox.y + cardBox.height))).toBe(48);
-  expect(Math.round(scoreBox.y - (linkBox.y + linkBox.height))).toBe(48);
-  // Everything is centred on the same vertical line.
+  expect(Math.abs(downloadBox.y - shareBox.y)).toBeLessThan(2);
+  expect(linkBox.y).toBeGreaterThan(downloadBox.y + downloadBox.height);
   const mid = (b: { x: number; width: number }) => b.x + b.width / 2;
-  for (const b of [downloadBox, linkBox, scoreBox]) expect(Math.abs(mid(b) - mid(cardBox))).toBeLessThan(80);
   expect(Math.abs(mid(linkBox) - mid(cardBox))).toBeLessThan(2);
-  expect(Math.abs(mid(scoreBox) - mid(cardBox))).toBeLessThan(2);
+  expect(Math.abs((downloadBox.x + shareBox.x + shareBox.width) / 2 - mid(cardBox))).toBeLessThan(2); // the pair is centred
 });
