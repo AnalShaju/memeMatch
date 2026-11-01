@@ -1,26 +1,298 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Design tokens (Tailwind v4 reads theme tokens from CSS, not tailwind.config) */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-cream: #fff8ed;
+  --color-yellow: #ffe500;
+  --color-lavender: #c78bff;
+  --color-lavender-tint: #e9d5ff;
+  --color-ink: #111111;
+  --font-heading: var(--font-archivo-black), "Arial Black", sans-serif;
+  --font-body: var(--font-space-grotesk), system-ui, sans-serif;
+  --radius-sm: 2px;
+  --radius-md: 4px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-cream);
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+@layer base {
+  /* Visible focus: 3px ink outline with a yellow offset gap */
+  :focus-visible {
+    outline: 3px solid #111111;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px #ffe500;
+  }
+  .sr-only:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+@layer components {
+  /*
+   * One class for every button. Rest: 6px hard shadow. Hover / keyboard focus:
+   * lifts up-left, shadow grows to 9px. Pressed: moves down-right and the
+   * shadow collapses.
+   */
+  .btn-brutal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 56px;
+    padding: 0 1.25rem;
+    border: 3px solid #111111;
+    border-radius: 4px;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    color: #111111;
+    cursor: pointer;
+    transform: translate(0, 0);
+    box-shadow: 6px 6px 0 #111111;
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out;
+  }
+  .btn-brutal:hover,
+  .btn-brutal:focus-visible {
+    transform: translate(-3px, -3px);
+    box-shadow: 9px 9px 0 #111111;
+  }
+  /* 3px ink outline (from base) + 3px yellow offset ring, same lift as hover */
+  .btn-brutal:focus-visible {
+    box-shadow:
+      9px 9px 0 #111111,
+      0 0 0 3px #ffe500;
+  }
+  .btn-brutal:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 #111111;
+  }
+
+  /* Secondary variant: white, body font, 16px bold */
+  .btn-secondary {
+    min-height: 48px;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  /* Nav text links: yellow block + slight tilt on hover */
+  .nav-link {
+    display: inline-block;
+    padding: 4px 10px;
+    font-size: 17px;
+    font-weight: 700;
+    transition:
+      transform 120ms ease-out,
+      background-color 120ms ease-out;
+  }
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    background-color: #ffe500;
+    transform: rotate(-1deg);
+  }
+
+  /* Drop zone: lifts 2px and darkens on hover, turns yellow on drag-over */
+  .dropzone {
+    background-color: #e9d5ff;
+    box-shadow: 8px 8px 0 #111111;
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out,
+      background-color 120ms ease-out;
+  }
+  .dropzone:hover {
+    background-color: #ddbbff;
+    transform: translate(-2px, -2px);
+    box-shadow: 10px 10px 0 #111111;
+  }
+  .dropzone[data-dragging="true"] {
+    background-color: #ffe500;
+  }
+
+  /* Decorative stickers: tilt 3deg more and grow a little on hover */
+  .sticker-tilt {
+    transform: rotate(var(--r, 0deg)) scale(1);
+    transition: transform 150ms ease-out;
+  }
+  .sticker-tilt:hover {
+    transform: rotate(calc(var(--r, 0deg) + 3deg)) scale(1.06);
+  }
+
+  /*
+   * How-it-works cards. --r is the desktop tilt, --rm the (smaller) mobile tilt.
+   * Static: no hover or press effect.
+   */
+  .step-card {
+    --rr: var(--rm, 0deg);
+    box-shadow: 10px 10px 0 #111111;
+    transform: rotate(var(--rr));
+  }
+  @media (min-width: 768px) {
+    .step-card {
+      --rr: var(--r, 0deg);
+    }
+  }
+
+  /* Vibe bars: 24px high, 3px border, yellow fill. Used on the share card and top 3. */
+  .bar-track {
+    height: 24px;
+    border: 3px solid #111111;
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: #ffe500;
+    border-right: 3px solid #111111;
+  }
+
+  /* Top 3 cards: --r is the resting tilt; hover lifts the card. */
+  .lift-card {
+    transform: rotate(var(--r, 0deg));
+    box-shadow: 6px 6px 0 #111111;
+    transition:
+      transform 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+  .lift-card:hover {
+    transform: translate(-3px, -3px) rotate(var(--r, 0deg));
+    box-shadow: 10px 10px 0 #111111;
+  }
+
+  /* Skeleton: cream striped tile that gently pulses. */
+  .skeleton {
+    background-image: repeating-linear-gradient(135deg, #fff8ed 0 14px, #ffefc7 14px 28px);
+    animation: skeleton-pulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes skeleton-pulse {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.75;
+    }
+  }
+
+  /* Loading screen: scan line sweeps the photo; progress bar fills once. */
+  .scan-line {
+    animation: scan 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes scan {
+    from {
+      top: 0;
+    }
+    to {
+      top: calc(100% - 4px);
+    }
+  }
+  .load-fill {
+    width: 0;
+    animation: load-fill linear forwards;
+  }
+  @keyframes load-fill {
+    to {
+      width: 100%;
+    }
+  }
+
+  /* Result reveal: fade and slide in over 300ms. */
+  .reveal {
+    animation: reveal 300ms ease-out both;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  .btn-brutal:disabled {
+    cursor: progress;
+    opacity: 0.6;
+    transform: none;
+    box-shadow: 6px 6px 0 #111111;
+  }
+
+  /* Feature icon badges */
+  .badge-tilt {
+    transition: transform 150ms ease-out;
+  }
+  .badge-tilt:hover {
+    transform: rotate(-6deg);
+  }
+
+  /*
+   * Headline slab with cut corners (top-left and bottom-right). The ink
+   * "border" is the outer clipped shape; the lavender fill is an inner clipped
+   * shape inset 4px. The hard shadow is a drop-shadow filter on the wrapper, so
+   * the clip-path cannot cut it off.
+   */
+  .slab {
+    filter: drop-shadow(10px 10px 0 #111111);
+    transform: rotate(-2deg);
+  }
+  .slab-outer {
+    padding: 4px;
+    background: #111111;
+    clip-path: polygon(0 16px, 22px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 22px) 100%, 0 100%);
+  }
+  .slab-inner {
+    background: #c78bff;
+    clip-path: polygon(0 13px, 18px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 18px) 100%, 0 100%);
+  }
+}
+
+/*
+ * Reduced motion: no transforms or transitions on interaction (colour changes
+ * still apply instantly). Static tilts that are part of the design stay.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .btn-brutal,
+  .nav-link,
+  .dropzone,
+  .sticker-tilt,
+  .badge-tilt,
+  .lift-card {
+    transition: none;
+  }
+  .skeleton,
+  .reveal {
+    animation: none;
+  }
+  /* No sweeping line; the progress bar still fills. */
+  .scan-line {
+    display: none;
+  }
+  .lift-card:hover {
+    transform: rotate(var(--r, 0deg));
+    box-shadow: 6px 6px 0 #111111;
+  }
+  .btn-brutal:hover,
+  .btn-brutal:focus-visible,
+  .btn-brutal:active {
+    transform: none;
+  }
+  .nav-link:hover,
+  .nav-link:focus-visible,
+  .dropzone:hover,
+  .badge-tilt:hover {
+    transform: none;
+  }
+  .sticker-tilt:hover {
+    transform: rotate(var(--r, 0deg));
+  }
 }

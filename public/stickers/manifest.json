@@ -1,0 +1,38 @@
+[
+  {
+    "id": "155067746",
+    "name": "Surprised Pikachu",
+    "src": "/stickers/surprised-pikachu.png",
+    "width": 507,
+    "height": 400,
+    "kind": "cutout",
+    "source": "Imgflip"
+  },
+  {
+    "id": "61520",
+    "name": "Futurama Fry",
+    "src": "/stickers/futurama-fry.png",
+    "width": 300,
+    "height": 400,
+    "kind": "cutout",
+    "source": "Imgflip"
+  },
+  {
+    "id": "89370399",
+    "name": "Roll Safe Think About It",
+    "src": "/stickers/roll-safe-think-about-it.png",
+    "width": 467,
+    "height": 400,
+    "kind": "cutout",
+    "source": "Imgflip"
+  },
+  {
+    "id": "61585",
+    "name": "Bad Luck Brian",
+    "src": "/stickers/bad-luck-brian.png",
+    "width": 340,
+    "height": 400,
+    "kind": "cutout",
+    "source": "Imgflip"
+  }
+]
