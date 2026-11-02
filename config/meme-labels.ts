@@ -87,15 +87,3 @@ export const MEME_LABELS: Record<string, LabelSpec> = {
   "14371066": ["neutral", ["judging", 0.3]], // Star Wars Yoda
   "354700819": ["neutral", ["tired", 0.4]], // Two guys on a bus
 };
-
-/**
- * Memes where MediaPipe "finds a face" but the fingerprint would be misleading, so they match on labels only.
- * (Animals, puppets, cartoons and CGI, and images made of panels with different expressions.)
- */
-export const NO_FINGERPRINT: Record<string, string> = {
-  "14371066": "Star Wars Yoda: a CGI character, not a human face",
-  "148909805": "Monkey Puppet: a puppet animal",
-  "91538330": "X, X Everywhere: animated toys",
-  "181913649": "Drake Hotline Bling: two panels with opposite expressions, only one was read",
-  "99683372": "Sleeping Shaq: two panels (asleep / intense), only one was read",
-};

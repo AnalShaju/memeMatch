@@ -10,9 +10,13 @@
     "stickers": "tsx scripts/fetch-stickers.ts",
     "labels": "tsx scripts/build-labels.ts",
     "test:e2e": "playwright test",
-    "diagnose": "tsx scripts/diagnose-matching.ts"
+    "clip": "tsx scripts/build-clip.ts",
+    "measure": "tsx scripts/measure-download.ts",
+    "model:download": "tsx scripts/download-model.ts",
+    "og": "tsx scripts/make-og.ts"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@imgly/background-removal-node": "^1.4.5",
     "@mediapipe/tasks-vision": "^1.2.0",
     "html-to-image": "^1.11.13",

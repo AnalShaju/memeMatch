@@ -6,7 +6,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import CameraCapture from "@/components/CameraCapture";
 import { useFlow } from "@/components/ResultProvider";
-import { preloadFaceLandmarker } from "@/lib/expression";
+import { preloadClip } from "@/lib/clip";
+import { preloadFaceLandmarker } from "@/lib/face";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -57,7 +58,8 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
     setError(null);
     // The provider owns the object URL (memory only) and revokes it when it is replaced or cleared.
     setPhoto(URL.createObjectURL(candidate));
-    preloadFaceLandmarker(); // start loading the face scanner while the user decides
+    preloadFaceLandmarker(); // start loading the face scanner and CLIP while the user decides
+    preloadClip();
   }
 
   function onInputChange(e: ChangeEvent<HTMLInputElement>) {
@@ -108,7 +110,7 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
       </button>
 
       {/* Phones only: "or" divider between taking a photo and tapping the zone to add one. */}
-      <div aria-hidden="true" className="mt-3 flex items-center gap-3 font-heading text-lg leading-none max-[359px]:mt-2 sm:hidden">
+      <div aria-hidden="true" className="mt-3 flex items-center gap-3 font-heading text-lg leading-none max-[359px]:mt-1.5 max-[359px]:text-base sm:hidden">
         <span className="h-[3px] flex-1 bg-ink" />
         or
         <span className="h-[3px] flex-1 bg-ink" />
@@ -133,7 +135,7 @@ export default function UploadCard({ left, right, row }: UploadCardProps) {
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           data-dragging={dragging}
-          className="dropzone relative z-10 flex data-[dragging=true]:border-[4px] min-h-[150px] w-full min-w-0 cursor-pointer flex-col items-center justify-center rounded-sm border-[3px] border-dashed border-ink p-3 text-center sm:p-4 has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-ink sm:min-h-[260px]"
+          className="dropzone relative z-10 flex data-[dragging=true]:border-[4px] min-h-[150px] max-[359px]:min-h-[128px] w-full min-w-0 cursor-pointer flex-col items-center justify-center rounded-sm border-[3px] border-dashed border-ink p-3 text-center sm:p-4 has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-ink sm:min-h-[260px]"
         >
           <input
             ref={pickerRef}

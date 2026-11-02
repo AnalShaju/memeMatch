@@ -16,7 +16,7 @@ put any three JPEG portraits with those names here. The ones used so far came fr
 
 The tests print the label each portrait produces. They do not require the labels to differ.
 
-## faces/ (used by `npm run diagnose`)
+## faces/ (used by tests/e2e/flow.spec.ts)
 
 More faces with varied expressions, to see which labels the classifier produces.
 

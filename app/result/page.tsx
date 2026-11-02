@@ -24,54 +24,58 @@ const iconProps = {
   "aria-hidden": true,
 } as const;
 
-/** /result?debug=1: what the expression analysis saw. */
+/** /result?debug=1: what CLIP saw and how the winner was picked. */
 function DebugBox({ result }: { result: MatchResult }) {
-  const { label, analysis, source, match } = result;
+  const { analysis, source, match } = result;
+  const cr = analysis?.canvasReport;
+  const t = analysis?.timings;
   return (
-    <pre
-      data-testid="debug"
-      className="mx-auto mt-12 w-fit max-w-full overflow-x-auto rounded-sm bg-ink p-4 font-mono text-xs leading-relaxed text-yellow"
-    >
-      {[
-        `source: face=${source?.face ?? "?"}  memes=${source?.memes ?? "?"}${source?.reason ? `  (${source.reason})` : ""}`,
-        `label: ${label}`,
-        `confidence: ${analysis ? analysis.confidence.toFixed(3) : "n/a (demo)"}`,
-        ...(analysis?.top5.map(
-          (b) => `${b.name.padEnd(22)} ${b.score.toFixed(3)}`,
-        ) ?? []),
-        ...(analysis
-          ? [
-              "inputs: " +
-                Object.entries(analysis.inputs)
-                  .map(([n, v]) => `${n} ${v.toFixed(2)}`)
-                  .join("  "),
-              "face scores (sum 1):",
-              ...Object.entries(analysis.scores)
-                .sort((a, b) => b[1] - a[1])
-                .map(([n, v]) => `  ${n.padEnd(9)} ${v.toFixed(3)}`),
-              "vector: " + analysis.blendshapes.join(","),
-              `top ${analysis.candidates.length} candidates (fit = 0.6*cosine + 0.4*labels, or 0.9*labels without a fingerprint):`,
-              ...analysis.candidates.map(
-                (c, i) =>
-                  `  ${i + 1}. ${c.fit.toFixed(3)}  ${c.name}  (${
-                    c.usedFingerprint
-                      ? `0.6*cos ${c.similarity!.toFixed(2)} + 0.4*labels ${c.labelFit.toFixed(2)}`
-                      : `0.9*labels ${c.labelFit.toFixed(2)}`
-                  })${c.isWinner ? "  <- WINNER" : ""}`,
-              ),
-              analysis.tied > 1
-                ? `${analysis.tied} memes were within 2% of the top fit: the tie was broken by a stable hash of the face`
-                : "no near-tie: the winner is simply the highest fit",
-            ]
-          : []),
-        // The text that used to be on the card. It is still produced by the matching, just not shown.
-        `title: ${result.title}`,
-        `blurb: ${match.blurb ?? "(none)"}`,
-        `why: ${result.why}`,
-        `traits: ${result.traits?.length ? result.traits.join(" | ") : "(none)"}`,
-        `winner: ${match.name} (${Math.round(match.score * 100)}%, ${match.label}, ${match.usedFingerprint ? "fingerprint" : "labels only"})`,
-      ].join("\n")}
-    </pre>
+    <>
+      {analysis && (
+        <div data-testid="debug-images" className="mx-auto mt-12 flex w-fit max-w-full flex-wrap items-start gap-4 rounded-sm bg-ink p-4 font-mono text-xs text-yellow">
+          {cr?.thumbnail && (
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={cr.thumbnail} alt="The canvas passed to MediaPipe" className="max-h-[200px]" />
+              <figcaption className="mt-1">canvas given to MediaPipe</figcaption>
+            </figure>
+          )}
+          {analysis.cropThumbnail && (
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img data-testid="debug-crop" src={analysis.cropThumbnail} alt="The face crop CLIP saw" className="size-[200px]" />
+              <figcaption className="mt-1">face crop the model saw</figcaption>
+            </figure>
+          )}
+        </div>
+      )}
+      <pre
+        data-testid="debug"
+        className="mx-auto mt-4 w-fit max-w-full overflow-x-auto rounded-sm bg-ink p-4 font-mono text-xs leading-relaxed text-yellow"
+      >
+        {[
+          `source: clip${source?.reason ? `  (${source.reason})` : ""}`,
+          ...(cr
+            ? [`canvas: ${cr.canvasWidth}x${cr.canvasHeight} (decoded ${cr.bitmapWidth}x${cr.bitmapHeight}) stddev ${cr.luminanceStdDev.toFixed(1)} ${cr.blank ? "BLANK!" : "not blank"} url ${cr.photoUrl}`]
+            : []),
+          ...(analysis && t
+            ? [
+                `model load: ${t.modelLoadMs} ms   face find: ${t.detectMs} ms   clip: ${t.embedMs} ms   matching: ${t.matchMs} ms   (${analysis.scored} memes scored)`,
+                "top 5 (final = similarity, or 0.85*similarity + 0.15*funny when the meme has a funny value):",
+                ...analysis.top5.map(
+                  (c, i) =>
+                    `  ${i + 1}. final ${c.final.toFixed(4)}  similarity ${c.similarity.toFixed(4)}  funny ${c.funny === null ? "-" : c.funny.toFixed(2)}  ${c.name}${c.isWinner ? "  <- WINNER" : ""}`,
+                ),
+                analysis.tied > 1
+                  ? `${analysis.tied} memes were within 0.005 of the top score: the tie was broken by a stable hash of the face`
+                  : "no near-tie: the winner is simply the highest score",
+              ]
+            : []),
+          `title: ${match.title ?? "(none)"}`,
+          `winner: ${match.name}`,
+        ].join("\n")}
+      </pre>
+    </>
   );
 }
 

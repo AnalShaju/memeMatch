@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ResultProvider } from "@/components/ResultProvider";
+import { SITE_URL } from "@/lib/site";
 
 const archivoBlack = Archivo_Black({
   variable: "--font-archivo-black",
@@ -24,10 +25,27 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const TITLE = "MemeMatch";
+const DESCRIPTION = "Upload a selfie and find the meme that looks like you. Free, no signup, and your photo never leaves your browser.";
+
 export const metadata: Metadata = {
-  title: "MemeMatch: Find the meme that looks like you",
-  description:
-    "Free, no signup. Upload a photo, we read your expression in your browser and match you to a meme with the same vibe.",
+  // Absolute address for the share image. Left out (with a build warning) when NEXT_PUBLIC_SITE_URL is not set.
+  ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: TITLE,
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "MemeMatch: find the meme that looks like you" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["/og.png"],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

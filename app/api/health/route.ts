@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import snapshot from "@/data/meme-labels.json";
+import { CLIP, HOSTING, hubUrl, WEIGHTS_FILE } from "@/lib/clipConfig";
 
 /**
  * GET /api/health: is everything the matcher depends on actually there?
@@ -15,7 +16,13 @@ interface Check {
 }
 
 const TIMEOUT_MS = 5000;
-const MIN_LABELED = 20;
+const MIN_MEMES = 20;
+const ORT_FILES = ["ort/ort-wasm-simd-threaded.mjs", "ort/ort-wasm-simd-threaded.wasm"];
+/** The model weights: on the Hugging Face hub (default), or this site's own files when self-hosted. */
+const weightsFiles = () => {
+  const names = ["config.json", "preprocessor_config.json", WEIGHTS_FILE];
+  return HOSTING === "hub" ? names.map((n) => hubUrl(n)) : names.map((n) => `/models/${CLIP.model}/${n}`);
+};
 const MIN_MODEL_BYTES = 1024 * 1024;
 /** The files MediaPipe loads: the SIMD build, and the no-SIMD fallback for older browsers. */
 const WASM_FILES = [
@@ -59,11 +66,20 @@ export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
   const sampleUrl = SNAPSHOT[0]?.url ?? "https://i.imgflip.com/30b1gx.jpg";
 
-  const [labelsFile, modelFile, wasmFiles, imgflipApi, imgflipImage, memesApi, memeProxy] = await Promise.all([
-    check(() => {
-      const withWeights = SNAPSHOT.filter((m) => m.id && m.url && m.label && m.labels && Object.keys(m.labels).length > 0).length;
-      const ok = SNAPSHOT.length >= MIN_LABELED && withWeights === SNAPSHOT.length;
-      return { ok, detail: `data/meme-labels.json (bundled into the deployment): ${SNAPSHOT.length} entries, ${withWeights} with label weights (need at least ${MIN_LABELED})` };
+  const [embeddingsFile, clipFiles, modelFile, wasmFiles, imgflipApi, imgflipImage, memeProxy] = await Promise.all([
+    check(async () => {
+      const res = await fetch(`${origin}/models/meme-embeddings.json`, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS * 2) });
+      const list = (await res.json().catch(() => null)) as { embedding?: unknown[] }[] | null;
+      const ok = res.ok && Array.isArray(list) && list.length >= MIN_MEMES && list.every((m) => Array.isArray(m.embedding) && m.embedding.length === 512);
+      return { ok, detail: `GET /models/meme-embeddings.json -> ${res.status}, ${Array.isArray(list) ? list.length : 0} memes with a 512-number fingerprint (need at least ${MIN_MEMES})${ok ? "" : hint(res.status)}` };
+    }),
+
+    check(async () => {
+      const files = [...ORT_FILES.map((f) => `${origin}/models/${f}`), ...weightsFiles().map((f) => (f.startsWith("http") ? f : `${origin}${f}`))];
+      const results = await Promise.all(files.map(async (file) => ({ file, ...(await probe(file).catch((err) => ({ status: 0, type: message(err), length: 0 }))) })));
+      const problems = results.filter((r) => (r.status !== 200 && !(r.status >= 300 && r.status < 400)) || (r.file.endsWith(".wasm") && !r.type.includes("application/wasm")));
+      const summary = results.map((r) => `${new URL(r.file).pathname.split("/").slice(-2).join("/")} ${r.status}`).join("; ");
+      return { ok: problems.length === 0, detail: problems.length === 0 ? `model ${CLIP.model} (${HOSTING}-hosted): all ${files.length} files reachable: ${summary}` : `PROBLEM with ${problems.map((p) => p.file).join(", ")}: ${summary}${hint(problems[0].status)}` };
     }),
 
     check(async () => {
@@ -96,7 +112,7 @@ export async function GET(request: Request) {
         ok,
         detail: ok
           ? `get_memes success, ${json?.data?.memes?.length ?? 0} templates, ${Date.now() - started} ms`
-          : `get_memes -> HTTP ${res.status}, success=${String(json?.success)}${json?.error_message ? `, "${json.error_message}"` : ""} (/api/memes falls back to the saved snapshot)`,
+          : `get_memes -> HTTP ${res.status}, success=${String(json?.success)}${json?.error_message ? `, "${json.error_message}"` : ""}`,
       };
     }),
 
@@ -107,14 +123,7 @@ export async function GET(request: Request) {
       return { ok: res.status === 200 && type.startsWith("image/"), detail: `${sampleUrl} -> ${res.status}, ${type || "no content-type"}` };
     }),
 
-    // The two checks below go through our own routes, the way the browser does.
-    check(async () => {
-      const res = await fetch(`${origin}/api/memes`, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS * 2) });
-      const list = (await res.json()) as { labels?: unknown }[];
-      const ok = res.ok && Array.isArray(list) && list.length >= MIN_LABELED && list.every((m) => m.labels);
-      return { ok, detail: `GET /api/memes -> ${res.status}, ${Array.isArray(list) ? list.length : 0} memes, source: ${res.headers.get("x-memes-source") ?? "unknown"}${hint(res.status)}` };
-    }),
-
+    // This check goes through our own route, the way the browser does.
     check(async () => {
       const res = await fetch(`${origin}/api/meme-image?url=${encodeURIComponent(sampleUrl)}`, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS * 2) });
       const bytes = (await res.arrayBuffer()).byteLength;
@@ -123,7 +132,7 @@ export async function GET(request: Request) {
     }),
   ]);
 
-  const checks = { labelsFile, modelFile, wasmFiles, imgflipApi, imgflipImage, memesApi, memeProxy };
+  const checks = { embeddingsFile, clipFiles, modelFile, wasmFiles, imgflipApi, imgflipImage, memeProxy };
   const ok = Object.values(checks).every((c) => c.ok);
 
   return Response.json(

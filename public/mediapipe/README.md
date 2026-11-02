@@ -18,3 +18,7 @@ and the user's photo never leaves the browser.
 - License: Apache License 2.0.
 - Keep it in sync with the installed package version: after upgrading `@mediapipe/tasks-vision`,
   copy the `wasm` folder again.
+
+Only `vision_wasm_internal.{js,wasm}` (the SIMD build) is requested by current browsers, and `vision_wasm_nosimd_internal.*`
+is the fallback for browsers without SIMD. The `vision_wasm_module_internal.*` pair is never requested (it is for module
+workers) and was removed.

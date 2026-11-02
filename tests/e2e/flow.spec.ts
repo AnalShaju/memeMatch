@@ -2,10 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import snapshot from "../../data/meme-labels.json";
+import { loadEnvConfig } from "@next/env";
+import embeddings from "../../public/models/meme-embeddings.json";
+
+loadEnvConfig(process.cwd()); // the same .env files the build used
+/** The domain the card footer shows ("" when NEXT_PUBLIC_SITE_URL is not set). */
+const SITE_HOST = process.env.NEXT_PUBLIC_SITE_URL?.trim() ? new URL(process.env.NEXT_PUBLIC_SITE_URL.trim()).host : "";
 
 const FIXTURES = path.join(__dirname, "..", "fixtures");
-const MEME_DATA = snapshot as unknown as { name: string; label: string; title?: string; labels: Record<string, number> }[];
+const MEME_DATA = embeddings as unknown as { name: string }[];
 
 /** Records every request so we can prove the photo never left the browser. */
 function trackRequests(page: Page) {
@@ -20,7 +25,8 @@ function expectPhotoNeverSent(requests: ReturnType<typeof trackRequests>) {
   expect(network.filter((r) => r.method !== "GET")).toEqual([]);
   expect(network.filter((r) => r.body !== null)).toEqual([]);
   // Everything stays on our own origin: no third party, no analytics.
-  expect([...new Set(network.map((r) => new URL(r.url).host))]).toEqual(["localhost:3123"]);
+  // (Model hosting "hub" is the default, so Hugging Face may serve the static model files; "self" serves them from this site.)
+  expect([...new Set(network.map((r) => new URL(r.url).host))].filter((h) => !/^(localhost:3123|(.+\.)?huggingface\.co|(.+\.)?hf\.co)$/.test(h))).toEqual([]);
   // No photo (blob or data URL) smuggled into a URL.
   expect(network.filter((r) => /blob:|data:image|base64/i.test(r.url))).toEqual([]);
 }
@@ -42,7 +48,7 @@ async function expectResult(page: Page) {
   await expect(card).toBeVisible({ timeout: 40_000 });
 
   // The card is pictures only: no title, no why-line, no blurb, no score. The only text is the tiny footer.
-  expect((await card.innerText()).trim()).toBe("[YOUR DOMAIN]");
+  expect((await card.innerText()).trim()).toBe(SITE_HOST);
   await expect(card.locator("h1, h2, h3")).toHaveCount(0);
   await expect(card.locator("p")).toHaveCount(1);
   expect(await card.locator("p").evaluate((el) => getComputedStyle(el).fontSize)).toBe("12px");
@@ -146,10 +152,9 @@ test.describe("flow", () => {
     await expect(page.getByAltText("Your chosen photo preview")).toHaveCount(0);
   });
 
-  test("upload: 3 photos each produce a result (labels printed)", async ({ page }) => {
+  test("upload: 3 photos each produce a result (winners printed)", async ({ page }) => {
     const requests = trackRequests(page);
     const rows: string[] = [];
-    const labels: Record<string, string> = {};
 
     for (const name of ["smiling", "shocked", "neutral"]) {
       await page.goto("/?debug=1");
@@ -157,12 +162,13 @@ test.describe("flow", () => {
       await findButton(page).click();
       await expectResult(page);
       const debug = await page.getByTestId("debug").innerText();
-      // Every real result says how it was produced; the demo/placeholder paths must never be what a real photo gets.
-      expect(debug).toMatch(/source: face=mediapipe\s+memes=(live|snapshot)/);
-      const label = debug.match(/label: (\w+)/)![1];
-      const confidence = debug.match(/confidence: ([\d.]+)/)![1];
-      labels[name] = label;
-      rows.push(`${name.padEnd(8)} -> ${label.padEnd(9)} (confidence ${confidence})`);
+      // Every real result says how it was produced, and shows what CLIP saw and how the winner was picked.
+      expect(debug).toMatch(/^source: clip/m);
+      expect(debug).toMatch(/model load: \d+ ms\s+face find: \d+ ms\s+clip: \d+ ms\s+matching: [\d.]+ ms/);
+      expect(debug.match(/^ {2}\d\. final /gm)).toHaveLength(5);
+      expect(debug).toMatch(/not blank/);
+      await expect(page.getByTestId("debug-crop")).toBeVisible();
+      rows.push(`${name.padEnd(8)} -> ${debug.match(/^winner: (.+)$/m)![1]}`);
 
       // Get another meme: back to the start, photo cleared.
       await page.getByRole("link", { name: "Get another meme" }).click();
@@ -170,9 +176,7 @@ test.describe("flow", () => {
       await expect(page.getByAltText("Your chosen photo preview")).toHaveCount(0);
     }
 
-    console.log("\nFIXTURE LABELS\n" + rows.join("\n"));
-    const distinct = new Set(Object.values(labels));
-    if (distinct.size < 3) console.log(`NOTE: only ${distinct.size} distinct label(s) across the 3 fixtures: ${JSON.stringify(labels)}`);
+    console.log("\nFIXTURE WINNERS\n" + rows.join("\n"));
     expectPhotoNeverSent(requests);
   });
 
@@ -205,7 +209,28 @@ test.describe("flow", () => {
     await expect(page.getByTestId("error-stage")).toHaveText("Stage: loading model");
   });
 
-  test("a hung analysis gives up after 20 seconds instead of loading forever", async ({ page }) => {
+  test("the CLIP model failing to load shows the face scanner message", async ({ page }) => {
+    await page.route(/vision_model.*\.onnx/, (route) => route.abort());
+    await page.goto("/");
+    await page.setInputFiles("input[type=file]:not([capture])", path.join(FIXTURES, "smiling.jpg"));
+    await findButton(page).click();
+    await expect(page.getByTestId("error")).toContainText("Couldn't load the face scanner. Refresh and try again.", { timeout: 40_000 });
+    await expect(page.getByTestId("error-stage")).toHaveText("Stage: loading model");
+  });
+
+  test("a hung analysis gives up after 20 seconds instead of loading forever", async ({ browser }) => {
+    test.setTimeout(180_000);
+    // A model download that is still making progress keeps the match alive (see ResultProvider), so first warm the
+    // model cache: then a hung face scanner is the only thing left to wait for.
+    const context = await browser.newContext();
+    const warm = await context.newPage();
+    await warm.goto("/");
+    await warm.setInputFiles("input[type=file]:not([capture])", path.join(FIXTURES, "smiling.jpg"));
+    await findButton(warm).click();
+    await expect(warm.locator("#share-card")).toBeVisible({ timeout: 120_000 });
+    await warm.close();
+
+    const page = await context.newPage();
     await page.route("**/mediapipe/face_landmarker.task", () => new Promise(() => {})); // never answers
     await page.goto("/");
     await page.setInputFiles("input[type=file]:not([capture])", path.join(FIXTURES, "smiling.jpg"));
@@ -217,10 +242,11 @@ test.describe("flow", () => {
     const seconds = (Date.now() - started) / 1000;
     expect(seconds).toBeGreaterThan(19);
     expect(seconds).toBeLessThan(26);
+    await context.close();
   });
 
   test("the meme list failing shows its message", async ({ page }) => {
-    await page.route("**/api/memes", (route) => route.abort());
+    await page.route("**/models/meme-embeddings.json", (route) => route.abort());
     await page.goto("/");
     await page.setInputFiles("input[type=file]:not([capture])", path.join(FIXTURES, "smiling.jpg"));
     await findButton(page).click();
@@ -250,8 +276,8 @@ function portraitFixtures(): string[] {
   return [...main, ...extra].filter((f) => fs.existsSync(f));
 }
 
-/** Runs the real flow for one photo. Returns the winning meme's name, or null if no face was found. */
-async function matchFor(page: Page, photo: string): Promise<{ winner: string; why: string; title: string; debug: string } | null> {
+/** Runs the real flow for one photo. Returns the winning meme's name and the debug text, or null if no face was found. */
+async function matchFor(page: Page, photo: string): Promise<{ winner: string; debug: string } | null> {
   await page.goto("/?debug=1");
   await page.setInputFiles("input[type=file]:not([capture])", photo);
   await findButton(page).click();
@@ -271,15 +297,13 @@ async function matchFor(page: Page, photo: string): Promise<{ winner: string; wh
     .toBe(true);
 
   const debug = await page.getByTestId("debug").innerText();
-  const winner = debug.match(/^winner: (.+) \(\d+%/m)![1];
-  // The title, blurb and why-line are not on the card any more; they are still in the matching output.
-  return { winner, why: debug.match(/^why: (.+)$/m)![1], title: debug.match(/^title: (.+)$/m)![1], debug };
+  return { winner: debug.match(/^winner: (.+)$/m)![1], debug };
 }
 
-test("matching is stable per photo, varied across faces, and sensible for a smile", async ({ browser }) => {
+test("matching is stable per photo and varied across faces", async ({ browser }) => {
   test.setTimeout(300_000);
   const photos = portraitFixtures();
-  const results: { name: string; winner: string; why: string }[] = [];
+  const results: { name: string; winner: string }[] = [];
 
   for (const photo of photos) {
     const context = await browser.newContext(); // a brand-new visitor each time
@@ -287,11 +311,11 @@ test("matching is stable per photo, varied across faces, and sensible for a smil
     const r = await matchFor(page, photo);
     await context.close();
     if (!r) continue; // art with no detectable face
-    results.push({ name: path.basename(photo), winner: r.winner, why: r.why });
+    results.push({ name: path.basename(photo), winner: r.winner });
   }
   test.skip(results.length < 5, `needs at least 5 portraits with a face (found ${results.length}); see tests/fixtures/README.md`);
 
-  console.log("\nWINNERS and why\n" + results.map((r) => `${r.name.padEnd(30)} ${r.winner}\n${"".padEnd(30)} ${r.why}`).join("\n"));
+  console.log("\nWINNERS\n" + results.map((r) => `${r.name.padEnd(30)} ${r.winner}`).join("\n"));
 
   // Different faces give different winners.
   const winners = new Set(results.map((r) => r.winner));
@@ -307,30 +331,6 @@ test("matching is stable per photo, varied across faces, and sensible for a smil
     await context.close();
     expect(again?.winner, `${path.basename(photo)} run twice`).toEqual(first.winner);
   }
-
-  // A smile never gets a stern or neutral-only meme as the winner.
-  for (const name of ["smiling.jpg", "laughing.jpg"]) {
-    const r = results.find((x) => x.name === name);
-    if (!r) continue;
-    const meme = MEME_DATA.find((m) => m.name === r.winner)!;
-    expect(["neutral", "judging", "angry"], `${name} got "${meme.name}" (${meme.label})`).not.toContain(meme.label);
-  }
-});
-
-test("the title, blurb and why-line are still produced (?debug=1) but are not on the card", async ({ page }) => {
-  const r = await matchFor(page, path.join(FIXTURES, "smiling.jpg"));
-  expect(r).not.toBeNull();
-  // In the matching output:
-  expect(r!.why).toMatch(/^Why: .+ = .+ energy$/);
-  expect(r!.why).toContain(r!.winner);
-  expect(r!.title.length).toBeGreaterThan(0);
-  expect(r!.debug).toMatch(/^blurb: .+$/m);
-  // ...and nowhere on the card or the page:
-  const card = page.locator("#share-card");
-  await expect(card.getByText(r!.title)).toHaveCount(0);
-  await expect(card.getByText(r!.why)).toHaveCount(0);
-  await expect(card.getByText(/Why:|Vibe:/)).toHaveCount(0);
-  expect((await card.innerText()).trim()).toBe("[YOUR DOMAIN]");
 });
 
 test("the page is the card and the actions only, 48px apart, centred", async ({ page }) => {
@@ -342,7 +342,7 @@ test("the page is the card and the actions only, 48px apart, centred", async ({ 
 
   // All the text in the page body: the footer on the card, the two buttons and the link. (Plus a heading for screen readers.)
   const lines = (await page.getByRole("main").innerText()).split("\n").map((l) => l.trim()).filter(Boolean);
-  expect(lines.filter((l) => l !== "Your meme match")).toEqual(["[YOUR DOMAIN]", "Download card", "Share", "Get another meme"]);
+  expect(lines.filter((l) => l !== "Your meme match")).toEqual([...(SITE_HOST ? [SITE_HOST] : []), "Download card", "Share", "Get another meme"]);
   await expect(page.getByRole("button", { name: "Download card" })).toHaveAttribute("aria-label", /Download card/);
   await expect(page.getByRole("button", { name: "Share" })).toHaveAttribute("aria-label", /Share/);
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Ref } from "react";
 import { starburstPoints } from "@/components/StickerCell";
+import { SITE_HOST } from "@/lib/site";
 import type { MemeMatch } from "@/lib/types";
 
 const MAX_PHOTO_SIDE = 1400;
@@ -60,7 +61,7 @@ interface ShareCardProps {
 }
 
 /*
- * The card is only pictures: the meme, the user's photo and a tiny [YOUR DOMAIN] footer. Everything inside
+ * The card is only pictures: the meme, the user's photo and a tiny footer with the site's domain (NEXT_PUBLIC_SITE_URL). Everything inside
  * is sized in cqw (a % of the card's width), so it is the same picture on a phone and on desktop.
  * Borders, shadows and the 12px footer stay fixed in px. Do not use cqw on the card element itself:
  * it refers to the nearest container ABOVE it.
@@ -117,7 +118,7 @@ export default function ShareCard({ photoUrl, meme, busy, onReadyChange, cardRef
           </div>
         </div>
 
-        <p className="pb-[2.5cqw] pt-[3cqw] text-center text-[12px] font-bold leading-none">[YOUR DOMAIN]</p>
+        <p className="pb-[2.5cqw] pt-[3cqw] text-center text-[12px] font-bold leading-none">{SITE_HOST}</p>
       </div>
 
       {(busy || !ready) && <CardSkeleton className="absolute inset-0 rounded-sm border-4 border-ink bg-cream" />}

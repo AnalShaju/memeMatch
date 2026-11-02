@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ModelLoadError, NoFaceError } from "@/lib/expression";
+import { ModelLoadError, NoFaceError } from "@/lib/face";
+import { subscribeClipDownload } from "@/lib/clip";
 import { findMatch } from "@/lib/match";
 import { MemesLoadError } from "@/lib/memes";
 import { currentStage, stageOf } from "@/lib/stages";
@@ -93,9 +94,21 @@ export function ResultProvider({ children }: { children: ReactNode }) {
     const live = () =>
       runId.current === id && (current.current.status === "analyzing" || current.current.status === "matching");
 
+    // Give up after MATCH_TIMEOUT_MS without a sign of life. A first-visit model download that is still making
+    // progress counts as one, so a slow connection is not cut off while the bar is moving.
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopTimeout = () => {};
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("The match took too long.")), MATCH_TIMEOUT_MS);
+      const arm = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => reject(new Error("The match took too long.")), MATCH_TIMEOUT_MS);
+      };
+      arm();
+      const unsubscribe = subscribeClipDownload(arm);
+      stopTimeout = () => {
+        unsubscribe();
+        clearTimeout(timer);
+      };
     });
 
     Promise.race([
@@ -115,7 +128,7 @@ export function ResultProvider({ children }: { children: ReactNode }) {
           }
         },
       )
-      .finally(() => clearTimeout(timer));
+      .finally(() => stopTimeout());
   }, [commit]);
 
   const value = useMemo(() => ({ ...state, setPhoto, run, reset }), [state, setPhoto, run, reset]);

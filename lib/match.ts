@@ -1,11 +1,9 @@
-import type { Candidate, MatchResult, MemeMatch } from "@/lib/types";
-import { analyzeExpression } from "@/lib/expression";
-import { loadMemeList, MemesLoadError } from "@/lib/memes";
+import type { Candidate, MatchResult } from "@/lib/types";
+import { embedPhoto } from "@/lib/clip";
+import { loadMemes, MemesLoadError } from "@/lib/memes";
 import { withStage } from "@/lib/stages";
 import { memeSrc } from "@/lib/memeSrc";
-import { bestMatch, displayScore } from "@/lib/pick";
-import { titleFor } from "@/lib/titles";
-import { traitsFor, whyLine } from "@/lib/traits";
+import { pickMeme } from "@/lib/rank";
 
 /** The loading screen stays up at least this long, even when the analysis is faster. */
 export const MIN_LOADING_MS = 1500;
@@ -49,13 +47,11 @@ installPrivacyGuard();
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Reads the expression in the browser (MediaPipe) as a score for every label, then ranks the Imgflip
- * memes by how well they fit: the face fingerprint (cosine of the two faces' blendshapes) plus the weighted
- * labels, and returns the single best one. A near-tie is broken by a stable hash of the face, so the same
- * photo always gives the same meme (see lib/pick.ts).
- * The photo is only read locally by analyzeExpression; the only network calls here are
- * /api/memes and the meme images, and none of them carries the photo.
- * Throws NoFaceError / ModelLoadError (lib/expression) or MemesLoadError (lib/memes).
+ * The whole match, in the browser: CLIP fingerprints the face (lib/clip.ts), every meme's saved fingerprint is
+ * compared with it, and the closest one wins (lib/rank.ts). The same photo always gives the same meme.
+ * The photo is only read locally by embedPhoto; the only network calls here are the model files, the saved
+ * fingerprints and the meme images, and none of them carries the photo.
+ * Throws NoFaceError / ModelLoadError (lib/face) or MemesLoadError (lib/memes).
  */
 export async function findMatch(
   photoUrl: string,
@@ -64,46 +60,37 @@ export async function findMatch(
   const minimumWait = sleep(MIN_LOADING_MS);
   try {
     onStage?.("analyzing");
-    const { label, confidence, top5, scores, inputs, blendshapes } = await analyzeExpression(photoUrl);
+    const face = await embedPhoto(photoUrl);
     onStage?.("matching");
-    const { memes, source: memesSource, reason: memesReason } = await withStage("loading memes", () => loadMemeList());
+    const memes = await withStage("loading memes", () => loadMemes());
+    const started = performance.now();
     const found = await withStage("picking", () => {
-      const result = bestMatch(scores, blendshapes, memes);
+      const result = pickMeme(face.embedding, memes);
       if (!result) throw new MemesLoadError("There are no memes to match against.");
       return result;
     });
+    const matchMs = Math.round((performance.now() - started) * 10) / 10;
     await minimumWait;
 
-    // The score is the winner's fit, shown as 60 to 95. The card title comes from the meme (or the top label).
-    const { meme, fit, usedFingerprint } = found.winner;
-    const match: MemeMatch = {
-      id: meme.id,
-      name: meme.name,
-      src: memeSrc(meme.url),
-      label: meme.label,
-      score: displayScore(fit) / 100,
-      ...(meme.title ? { title: meme.title } : {}),
-      ...(meme.blurb ? { blurb: meme.blurb } : {}),
-      usedFingerprint,
-    };
-    const traits = traitsFor(blendshapes);
-    const candidates: Candidate[] = found.candidates.map((r) => ({
+    const { meme } = found.winner;
+    const top5: Candidate[] = found.top.map((r) => ({
       name: r.meme.name,
-      fit: r.fit,
-      labelFit: r.labelFit,
       similarity: r.similarity,
-      usedFingerprint: r.usedFingerprint,
+      funny: r.funny,
+      final: r.final,
       isWinner: r === found.winner,
     }));
     return {
       photoUrl,
-      label,
-      match,
-      title: meme.title ?? titleFor(label),
-      why: whyLine(traits, meme.name),
-      analysis: { confidence, top5, scores, inputs, blendshapes, candidates, tied: found.tied.length },
-      traits,
-      source: { face: "mediapipe", memes: memesSource, ...(memesReason ? { reason: memesReason } : {}) },
+      match: { id: meme.id, name: meme.name, src: memeSrc(meme.url), ...(meme.title ? { title: meme.title } : {}) },
+      analysis: {
+        top5,
+        tied: found.tied.length,
+        scored: found.ranked.length,
+        cropThumbnail: face.cropThumbnail,
+        canvasReport: face.canvasReport,
+        timings: { ...face.timings, matchMs },
+      },
     };
   } catch (err) {
     await minimumWait; // errors also wait, so the screen does not flash

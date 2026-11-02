@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { getClipDownload, getServerClipDownload, subscribeClipDownload } from "@/lib/clip";
 
 /** The real analysis time varies, so the bar eases toward full over about this long. */
 const BAR_MS = 3000;
@@ -23,6 +24,9 @@ export default function LoadingScreen({
   onCancel,
 }: LoadingScreenProps) {
   const [index, setIndex] = useState(0);
+  // Real download progress of the model: only active on a first visit, while bytes are really coming in.
+  const download = useSyncExternalStore(subscribeClipDownload, getClipDownload, getServerClipDownload);
+  const percent = download.active && download.total > 0 ? Math.min(99, Math.floor((download.loaded / download.total) * 100)) : null;
 
   useEffect(() => {
     const id = setInterval(
@@ -52,10 +56,14 @@ export default function LoadingScreen({
           aria-hidden="true"
           className="bar-track mt-10 w-[min(70vw,320px)] shadow-[5px_5px_0_#111] short-landscape:mt-0"
         >
-          <div
-            className="bar-fill load-fill"
-            style={{ animationDuration: `${BAR_MS}ms` }}
-          />
+          {percent === null ? (
+            <div
+              className="bar-fill load-fill"
+              style={{ animationDuration: `${BAR_MS}ms` }}
+            />
+          ) : (
+            <div className="bar-fill" style={{ width: `${percent}%` }} />
+          )}
         </div>
 
         <p
@@ -63,7 +71,7 @@ export default function LoadingScreen({
           aria-live="polite"
           className="mt-6 min-h-[3.5rem] max-w-[340px] font-heading text-xl leading-snug sm:text-2xl"
         >
-          {MESSAGES[index]}
+          {percent === null ? MESSAGES[index] : `Loading the meme brain... ${percent}%`}
         </p>
 
         <Link

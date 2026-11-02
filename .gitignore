@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -54,3 +55,8 @@ next-env.d.ts
 /tests/fixtures/faces/*
 !/tests/fixtures/faces/art-*.jpg
 !/tests/fixtures/faces/pd-*.jpg
+
+# self-hosted model weights (NEXT_PUBLIC_CLIP_HOSTING=self): downloaded by `npm run model:download`, not committed.
+# Everything else in public/models (ort/, meme-embeddings*.json, README.md) IS committed.
+/public/models/*/
+!/public/models/ort/
